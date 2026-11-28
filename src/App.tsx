@@ -107,12 +107,6 @@ export default function App(): ReactElement {
       }),
     ),
   )
-  const priceFormat = new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 4,
-  })
-
   return (
     <Container component="main" size="lg" py="md">
       <LiveRegion message={message} />
@@ -157,7 +151,6 @@ export default function App(): ReactElement {
               offer={offer}
               currency={currency}
               priceUnit={priceUnit}
-              priceFormat={priceFormat}
               rank={ranks.get(offer.id) ?? null}
               maxSizeInches={maxSizeInches}
               showBundles={showBundles}

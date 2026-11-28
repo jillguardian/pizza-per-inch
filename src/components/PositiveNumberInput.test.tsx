@@ -13,6 +13,7 @@ function Field({ start }: Readonly<{ start: number }>): ReactElement {
       label="Diameter"
       noun="diameter"
       current={value}
+      max={999.99}
       defaultValue={start}
       onValue={setValue}
     />
@@ -76,5 +77,19 @@ describe('PositiveNumberInput', () => {
     await userEvent.clear(field())
     await userEvent.type(field(), '-5')
     expect((field() as HTMLInputElement).value).toBe('5')
+  })
+
+  it('refuses typing past its largest value', async () => {
+    renderWithMantine(<Field start={12} />)
+    await userEvent.clear(field())
+    await userEvent.type(field(), '12345')
+    expect((field() as HTMLInputElement).value).toBe('123')
+  })
+
+  it('accepts its largest value', async () => {
+    renderWithMantine(<Field start={12} />)
+    await userEvent.clear(field())
+    await userEvent.type(field(), '999.99')
+    expect((field() as HTMLInputElement).value).toBe('999.99')
   })
 })

@@ -12,7 +12,8 @@ import { preview } from 'vite'
 // results as notes, because those need a human look. One more run asks Chrome for reduced motion
 // and fails if anything still has a transition or animation. A last run checks that focusing a
 // pinned control does not scroll the page, and one that locking the deals switch (an offer gets
-// a second pizza) moves nothing. Run it with `npm run a11y`.
+// a second pizza) moves nothing, and one that the longest values the inputs allow keep each result
+// on one line. Run it with `npm run a11y`.
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 const WIDTHS = [375, 768, 1280]
@@ -270,6 +271,54 @@ async function scanLockShift(browser: Browser, url: string): Promise<Scan> {
   return { failures, notes: [] }
 }
 
+// The longest values the inputs allow must keep each result line ("$0.1146 / in²   +28% vs best")
+// on one line: a wrapped line moves the card. src/lib/format.ts shortens figures to budgets
+// measured on a 320px phone, so this checks 320px too, then two common widths.
+const LONG_VALUE_WIDTHS = [320, 375, 1280]
+const EXTREMES = [
+  { name: 'the highest price on the smallest pizza', price: '9999999.99', diameter: '0.01' },
+  { name: 'the lowest price on the largest pizza', price: '0.01', diameter: '999.99' },
+]
+
+async function scanLongValues(browser: Browser, url: string): Promise<Scan> {
+  const failures: string[] = []
+  for (const width of LONG_VALUE_WIDTHS) {
+    for (const extreme of EXTREMES) {
+      const where = `long values, ${width}px, ${extreme.name}`
+      const context = await browser.newContext({ viewport: { width, height: 900 } })
+      try {
+        const page = await context.newPage()
+        await page.goto(url)
+        await page.waitForSelector('h1')
+        const lineHeight = (await page.locator('.offer-result').first().boundingBox())?.height ?? 0
+        await page.getByRole('textbox', { name: /Price/ }).first().fill(extreme.price)
+        await page.getByRole('textbox', { name: 'Diameter' }).first().fill(extreme.diameter)
+        await page.evaluate('document.activeElement?.blur()')
+        const lines = (await page.locator('.offer-result').evaluateAll((rows) =>
+          rows.map((row) => ({
+            text: row.textContent ?? '',
+            height: row.getBoundingClientRect().height,
+            spills: row.scrollWidth > row.clientWidth + 1,
+          })),
+        )) as { text: string; height: number; spills: boolean }[]
+        for (const line of lines) {
+          if (line.height > lineHeight + 1 || line.spills) {
+            failures.push(
+              `[long values] ${where}: "${line.text}" ${line.spills ? 'spills out of the card' : `takes ${Math.round(line.height)}px, not one line of ${Math.round(lineHeight)}px`}`,
+            )
+          }
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message.split('\n')[0] : String(error)
+        failures.push(`[run failed] ${where}\n    ${message}`)
+      } finally {
+        await context.close()
+      }
+    }
+  }
+  return { failures, notes: [] }
+}
+
 async function main(): Promise<void> {
   const axeSource = await readFile(
     createRequire(import.meta.url).resolve('axe-core/axe.min.js'),
@@ -303,6 +352,9 @@ async function main(): Promise<void> {
     const lock = await scanLockShift(browser, url)
     failures.push(...lock.failures)
     runs += WIDTHS.length
+    const long = await scanLongValues(browser, url)
+    failures.push(...long.failures)
+    runs += LONG_VALUE_WIDTHS.length * EXTREMES.length
   } finally {
     await browser.close()
     await server.close()
@@ -316,7 +368,7 @@ async function main(): Promise<void> {
     return
   }
   write(
-    `No problems in ${runs} runs: axe at ${WIDTHS.join(', ')} px in light and dark, nothing moves with reduced motion, focusing a pinned control does not scroll the page, and locking the deals switch moves nothing.`,
+    `No problems in ${runs} runs: axe at ${WIDTHS.join(', ')} px in light and dark, nothing moves with reduced motion, focusing a pinned control does not scroll the page, locking the deals switch moves nothing, and the longest values keep each result on one line.`,
   )
 }
 

@@ -45,13 +45,6 @@ function renderCard(
       offer={{ ...offer, pizzas: [{ ...pizza, ...pizzaOverrides }], ...offerOverrides }}
       currency="USD"
       priceUnit="in"
-      priceFormat={
-        new Intl.NumberFormat('en-US', {
-          style: 'currency',
-          currency: 'USD',
-          minimumFractionDigits: 4,
-        })
-      }
       rank={rank}
       maxSizeInches={16}
       showBundles={showBundles}
@@ -255,7 +248,6 @@ describe('OfferCard', () => {
     const props = {
       currency: 'USD',
       priceUnit: 'in' as const,
-      priceFormat: new Intl.NumberFormat('en-US'),
       rank: null,
       maxSizeInches: 16,
       showBundles: true,
@@ -345,13 +337,6 @@ describe('OfferCard with several pizzas', () => {
         offer={{ ...offer, price: 25, pizzas: [{ ...pizza, diameter: 16 }, second] }}
         currency="USD"
         priceUnit="in"
-        priceFormat={
-          new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD',
-            minimumFractionDigits: 4,
-          })
-        }
         rank={null}
         maxSizeInches={16}
         showBundles

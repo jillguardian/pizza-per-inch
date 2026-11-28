@@ -13,6 +13,7 @@ import {
 import { useState, type ReactElement } from 'react'
 import { pricePerSquareUnit, type Offer, type OfferRank } from '../lib/offer'
 import type { Pizza, SizeUnit } from '../lib/pizza'
+import { formatPercentAboveBest, formatPricePerArea } from '../lib/format'
 import { missingToCompare } from '../lib/validation'
 import { offerNameId } from './focusIds'
 import { OfferVisual } from './OfferVisual'
@@ -26,7 +27,6 @@ interface OfferCardProps {
   offer: Offer
   currency: string
   priceUnit: SizeUnit
-  priceFormat: Intl.NumberFormat
   rank: OfferRank | null
   maxSizeInches: number
   showBundles: boolean
@@ -37,11 +37,14 @@ interface OfferCardProps {
   onRemove: () => void
 }
 
+// Large enough for currencies with big numbers (a pizza costs hundreds of thousands of dong or
+// rupiah), and short enough to stay readable in the field.
+const MAX_PRICE = 9_999_999.99
+
 export function OfferCard({
   offer,
   currency,
   priceUnit,
-  priceFormat,
   rank,
   maxSizeInches,
   showBundles,
@@ -110,17 +113,18 @@ export function OfferCard({
             description={showBundles ? 'What you pay for the whole offer.' : undefined}
             noun="price"
             current={offer.price}
+            max={MAX_PRICE}
             decimalScale={2}
             defaultValue={offer.price}
             onValue={(price) => onChange({ price })}
           />
-          <Group justify="space-between" wrap="nowrap" mih={22}>
+          <Group justify="space-between" wrap="nowrap" mih={22} className="offer-result">
             {unitPrice === null ? (
               <Text size="sm" c="dimmed">
                 {missingToCompare(offer) ?? '—'}
               </Text>
             ) : (
-              <Text fw={700}>{`${priceFormat.format(unitPrice)} / ${priceUnit}²`}</Text>
+              <Text fw={700}>{`${formatPricePerArea(unitPrice, currency)} / ${priceUnit}²`}</Text>
             )}
             {rank && (
               <Text
@@ -128,9 +132,7 @@ export function OfferCard({
                 fw={isBest ? 700 : 400}
                 c={isBest ? 'var(--app-color-best-value)' : 'dimmed'}
               >
-                {isBest
-                  ? 'Best value'
-                  : `+${Math.max(1, Math.round(rank.percentAboveBest))}% vs best`}
+                {isBest ? 'Best value' : `${formatPercentAboveBest(rank.percentAboveBest)} vs best`}
               </Text>
             )}
           </Group>

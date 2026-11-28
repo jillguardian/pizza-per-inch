@@ -25,6 +25,9 @@ const SHAPE_OPTIONS = [
 // The number fields are uncontrolled (defaultValue) so Mantine owns the typed text,
 // including partial input like "0." and cleared fields. They are keyed by pizza, so showing
 // another pizza starts them afresh. The buttons are not, so they keep keyboard focus.
+// Well past any real pizza in inches or centimetres, and short enough to stay readable.
+const MAX_SIZE = 999.99
+
 export function PizzaFields({
   pizza,
   index,
@@ -111,6 +114,8 @@ export function PizzaFields({
             key={pizza.id}
             label="Diameter"
             noun="diameter"
+            max={MAX_SIZE}
+            decimalScale={2}
             current={pizza.diameter}
             defaultValue={pizza.diameter}
             onValue={(diameter) => onChange({ diameter })}
@@ -122,6 +127,8 @@ export function PizzaFields({
               key={`${pizza.id}-width`}
               label="Width"
               noun="width"
+              max={MAX_SIZE}
+              decimalScale={2}
               current={pizza.width}
               defaultValue={pizza.width}
               onValue={(width) => onChange({ width })}
@@ -131,6 +138,8 @@ export function PizzaFields({
               key={`${pizza.id}-length`}
               label="Length"
               noun="length"
+              max={MAX_SIZE}
+              decimalScale={2}
               current={pizza.length}
               defaultValue={pizza.length}
               onValue={(length) => onChange({ length })}

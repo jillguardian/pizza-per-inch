@@ -7,6 +7,8 @@ interface Props extends Omit<NumberInputProps, 'error' | 'onChange' | 'onFocus' 
   noun: string
   // The value the app holds for this field, which decides whether it is valid.
   current: number
+  // The largest value the field accepts. Typing past it is refused, as the quantity field does.
+  max: number
   onValue: (value: number) => void
 }
 
@@ -16,6 +18,7 @@ interface Props extends Omit<NumberInputProps, 'error' | 'onChange' | 'onFocus' 
 export function PositiveNumberInput({
   noun,
   current,
+  max,
   onValue,
   ...props
 }: Readonly<Props>): ReactElement {
@@ -27,6 +30,7 @@ export function PositiveNumberInput({
       min={0}
       allowNegative={false}
       allowLeadingZeros={false}
+      isAllowed={({ floatValue }) => floatValue === undefined || floatValue <= max}
       hideControls
       error={invalid ? `Enter a ${noun} above 0.` : undefined}
       onFocus={() => setEditing(true)}
