@@ -5,7 +5,8 @@ import { chromium, type Browser, type Page } from 'playwright-core'
 import { preview } from 'vite'
 
 // Runs axe in real Chrome against the production build, at three widths, in light and dark mode,
-// with the example offers and with a busy page (bundle controls on, four ranked offers, sorted).
+// with the example offers, with a busy page (bundle controls on, four ranked offers, sorted) and
+// with a price and a diameter left empty (the error messages).
 // Real Chrome is used because color contrast cannot be measured in jsdom. Fails on any violation,
 // on an error thrown by the page, and on a run that could not finish. Prints axe's "incomplete"
 // results as notes, because those need a human look. One more run asks Chrome for reduced motion
@@ -16,7 +17,7 @@ import { preview } from 'vite'
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 const WIDTHS = [375, 768, 1280]
 const SCHEMES = ['light', 'dark'] as const
-const STATES = ['example offers', 'busy page'] as const
+const STATES = ['example offers', 'busy page', 'missing values'] as const
 const PRICES = ['9', '18', '12', '30']
 
 // Mantine fades some colors over 0.1 s. Switching that off means axe never measures a color
@@ -78,6 +79,16 @@ async function makeBusy(page: Page): Promise<void> {
   await page.evaluate('document.activeElement?.blur(); window.scrollTo(0, 0)')
 }
 
+// A price and a diameter left empty, so the error messages and the "what is missing" line are on
+// the page and axe measures their contrast.
+async function showMissingValues(page: Page): Promise<void> {
+  await page.getByRole('textbox', { name: /Price/ }).first().fill('')
+  await page.getByRole('textbox', { name: 'Diameter' }).first().fill('')
+  await page.evaluate('document.activeElement?.blur(); window.scrollTo(0, 0)')
+  const shown = await page.getByText('Enter a price above 0.').count()
+  if (shown === 0) throw new Error('The empty price shows no message.')
+}
+
 async function scan(
   browser: Browser,
   axeSource: string,
@@ -96,6 +107,7 @@ async function scan(
     await page.waitForSelector('h1')
     await page.addStyleTag({ content: NO_MOTION })
     if (state === 'busy page') await makeBusy(page)
+    if (state === 'missing values') await showMissingValues(page)
     await page.mouse.move(0, 0)
     await page.addScriptTag({ content: axeSource })
     const options = JSON.stringify({ runOnly: { type: 'tag', values: AXE_TAGS } })

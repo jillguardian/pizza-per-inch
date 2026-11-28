@@ -3,7 +3,13 @@ import { createElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { contrastRatio } from './lib/contrast'
 import { renderWithMantine } from './test/render'
-import { FILL_TOKENS, TEXT_TOKENS, type FillTokenName, type TextTokenName } from './theme'
+import {
+  cssVariablesResolver,
+  FILL_TOKENS,
+  TEXT_TOKENS,
+  type FillTokenName,
+  type TextTokenName,
+} from './theme'
 
 type Scheme = 'light' | 'dark'
 const SCHEMES: Scheme[] = ['light', 'dark']
@@ -29,6 +35,8 @@ type Surface = keyof typeof SURFACES.light
 const TEXT_ON_SURFACES: { token: TextTokenName; surfaces: Surface[] }[] = [
   { token: 'mutedText', surfaces: ['page', 'card', 'pizzaBox'] },
   { token: 'bestValue', surfaces: ['card'] },
+  // The price field's message is on the card, the size fields' on the pizza box.
+  { token: 'errorText', surfaces: ['card', 'pizzaBox'] },
 ]
 const WHITE_TEXT_ON_FILL = Object.keys(FILL_TOKENS) as FillTokenName[]
 
@@ -160,5 +168,15 @@ describe('cursor', () => {
     renderWithMantine(createElement('span'))
     const css = [...document.querySelectorAll('style')].map((style) => style.textContent).join('\n')
     expect(css).toContain('--mantine-cursor-type: pointer')
+  })
+})
+
+describe('Mantine variables', () => {
+  // Mantine's own error red is too light for small text on white. axe cannot always measure the
+  // message under a field, so this checks that Mantine is given the token at all.
+  it('gives the error messages the errorText token, in light and in dark', () => {
+    const variables = cssVariablesResolver(DEFAULT_THEME)
+    expect(variables.light['--mantine-color-error']).toBe(TEXT_TOKENS.errorText.light)
+    expect(variables.dark['--mantine-color-error']).toBe(TEXT_TOKENS.errorText.dark)
   })
 })

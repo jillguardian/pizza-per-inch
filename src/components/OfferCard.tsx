@@ -3,7 +3,6 @@ import {
   Badge,
   Card,
   Group,
-  NumberInput,
   Paper,
   Stack,
   Text,
@@ -14,11 +13,12 @@ import {
 import { useState, type ReactElement } from 'react'
 import { pricePerSquareUnit, type Offer, type OfferRank } from '../lib/offer'
 import type { Pizza, SizeUnit } from '../lib/pizza'
+import { missingToCompare } from '../lib/validation'
 import { offerNameId } from './focusIds'
 import { OfferVisual } from './OfferVisual'
 import { PizzaFields } from './PizzaFields'
+import { PositiveNumberInput } from './PositiveNumberInput'
 import { rankColor } from './rankColor'
-import { toNumber } from './toNumber'
 import { TrashIcon } from './TrashIcon'
 import './OfferCard.css'
 
@@ -105,21 +105,23 @@ export function OfferCard({
               <TrashIcon />
             </ActionIcon>
           </Group>
-          <NumberInput
+          <PositiveNumberInput
             label={`Price (${currency})`}
             description={showBundles ? 'What you pay for the whole offer.' : undefined}
-            min={0}
-            allowNegative={false}
-            allowLeadingZeros={false}
+            noun="price"
+            current={offer.price}
             decimalScale={2}
-            hideControls
             defaultValue={offer.price}
-            onChange={(value) => onChange({ price: toNumber(value) })}
+            onValue={(price) => onChange({ price })}
           />
           <Group justify="space-between" wrap="nowrap" mih={22}>
-            <Text fw={700}>
-              {unitPrice === null ? '—' : `${priceFormat.format(unitPrice)} / ${priceUnit}²`}
-            </Text>
+            {unitPrice === null ? (
+              <Text size="sm" c="dimmed">
+                {missingToCompare(offer) ?? '—'}
+              </Text>
+            ) : (
+              <Text fw={700}>{`${priceFormat.format(unitPrice)} / ${priceUnit}²`}</Text>
+            )}
             {rank && (
               <Text
                 size="sm"

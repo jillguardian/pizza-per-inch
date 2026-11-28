@@ -1,10 +1,10 @@
-import { Button, Group, NativeSelect, NumberInput, Stack, Text } from '@mantine/core'
+import { Button, Group, NativeSelect, Stack, Text } from '@mantine/core'
 import { useRef, type ReactElement } from 'react'
 import type { Pizza, PizzaShape, SizeUnit } from '../lib/pizza'
 import { CloseIcon } from './CloseIcon'
 import { PlusIcon } from './PlusIcon'
+import { PositiveNumberInput } from './PositiveNumberInput'
 import { QuantityInput } from './QuantityInput'
-import { toNumber } from './toNumber'
 
 interface PizzaFieldsProps {
   pizza: Pizza
@@ -104,47 +104,46 @@ export function PizzaFields({
           />
         )}
       </Group>
-      <Group gap="xs" align="flex-end" wrap="nowrap">
+      {/* Aligned to the top, so a message under a size field does not pull the unit select down. */}
+      <Group gap="xs" align="flex-start" wrap="nowrap">
         {pizza.shape === 'round' ? (
-          <NumberInput
+          <PositiveNumberInput
             key={pizza.id}
             label="Diameter"
-            min={0}
-            allowNegative={false}
-            allowLeadingZeros={false}
-            hideControls
+            noun="diameter"
+            current={pizza.diameter}
             defaultValue={pizza.diameter}
-            onChange={(value) => onChange({ diameter: toNumber(value) })}
+            onValue={(diameter) => onChange({ diameter })}
             style={{ flex: 1, minWidth: 0 }}
           />
         ) : (
           <>
-            <NumberInput
+            <PositiveNumberInput
               key={`${pizza.id}-width`}
               label="Width"
-              min={0}
-              allowNegative={false}
-              allowLeadingZeros={false}
-              hideControls
+              noun="width"
+              current={pizza.width}
               defaultValue={pizza.width}
-              onChange={(value) => onChange({ width: toNumber(value) })}
+              onValue={(width) => onChange({ width })}
               style={{ flex: 1, minWidth: 0 }}
             />
-            <NumberInput
+            <PositiveNumberInput
               key={`${pizza.id}-length`}
               label="Length"
-              min={0}
-              allowNegative={false}
-              allowLeadingZeros={false}
-              hideControls
+              noun="length"
+              current={pizza.length}
               defaultValue={pizza.length}
-              onChange={(value) => onChange({ length: toNumber(value) })}
+              onValue={(length) => onChange({ length })}
               style={{ flex: 1, minWidth: 0 }}
             />
           </>
         )}
         <NativeSelect
           aria-label="Size unit"
+          // A label that takes the same height as the size fields' labels, but is not shown, so
+          // the select lines up with them. The spoken name stays "Size unit".
+          label="Unit"
+          labelProps={{ style: { visibility: 'hidden' } }}
           data={SIZE_UNIT_OPTIONS}
           value={pizza.unit}
           onChange={(event) => onChange({ unit: event.currentTarget.value as SizeUnit })}

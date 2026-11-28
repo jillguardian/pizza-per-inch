@@ -144,9 +144,45 @@ describe('OfferCard', () => {
     expect(screen.getByText('$0.1273 / in²')).toBeTruthy()
   })
 
-  it('shows a dash when the offer cannot be compared', () => {
+  it('says what is missing when the offer cannot be compared, in place of a silent dash', () => {
     renderCard({ diameter: 0 })
-    expect(screen.getByText('—')).toBeTruthy()
+    expect(screen.getByText('Add a size to compare')).toBeTruthy()
+    expect(screen.queryByText('—')).toBeNull()
+  })
+
+  it('says a price is missing when the price is 0', () => {
+    renderCard({}, null, { price: 0 })
+    expect(screen.getByText('Add a price to compare')).toBeTruthy()
+  })
+
+  it('marks an empty price as invalid once the visitor leaves the field, and links the message', async () => {
+    renderCard({}, null, { price: 0 })
+    const price = screen.getByLabelText('Price (USD)')
+
+    expect(price.getAttribute('aria-invalid')).toBe('true')
+    const message = document.getElementById(
+      (price.getAttribute('aria-describedby') ?? '').split(' ').find(Boolean) ?? '',
+    )
+    expect(screen.getByText('Enter a price above 0.')).toBeTruthy()
+    expect(message).toBeTruthy()
+  })
+
+  it('marks an empty diameter as invalid, with its own message', () => {
+    renderCard({ diameter: 0 })
+    expect(screen.getByLabelText('Diameter').getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByText('Enter a diameter above 0.')).toBeTruthy()
+  })
+
+  it('marks an empty width or length of a rectangular pizza', () => {
+    renderCard({ shape: 'rectangular', width: 0, length: 0 })
+    expect(screen.getByText('Enter a width above 0.')).toBeTruthy()
+    expect(screen.getByText('Enter a length above 0.')).toBeTruthy()
+  })
+
+  it('shows no messages when everything has a value', () => {
+    renderCard()
+    expect(screen.queryByText(/above 0/)).toBeNull()
+    expect(screen.getByLabelText('Price (USD)').getAttribute('aria-invalid')).not.toBe('true')
   })
 
   it('labels the price with the currency', () => {
