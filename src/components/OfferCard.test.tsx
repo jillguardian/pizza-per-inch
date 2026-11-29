@@ -206,6 +206,12 @@ describe('OfferCard', () => {
     expect(screen.getByLabelText('Diameter').getAttribute('aria-invalid')).not.toBe('true')
   })
 
+  it('shortens a huge price per area, and keeps the full figure as a tooltip', () => {
+    renderCard({ diameter: 0.01 }, null, { price: 9_999_999.99 })
+    const shown = screen.getByText('$127B')
+    expect(shown.closest('[title]')?.getAttribute('title')).toBe('$127,323,954,346.1923')
+  })
+
   it('labels the price with the currency', () => {
     renderCard()
     expect(screen.getByLabelText('Price (USD)')).toBeTruthy()

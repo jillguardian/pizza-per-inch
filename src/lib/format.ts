@@ -9,29 +9,46 @@ export const PERCENT_BUDGET = 7
 // Counts characters as a reader sees them, so a symbol such as "₩" counts once.
 const lengthOf = (text: string): number => [...text].length
 
-// The first candidate that fits the budget, or the last one, which is the shortest.
-function firstThatFits(candidates: string[], budget: number): string {
-  return candidates.find((text) => lengthOf(text) <= budget) ?? candidates[candidates.length - 1]
+// What a card shows, and the figure it stands for. They are the same unless the shown one was
+// shortened to fit, and then the full one is offered as a tooltip and to screen readers.
+export interface Figure {
+  shown: string
+  full: string
+}
+
+// The first candidate that fits the budget, or the last one, which is the shortest. The first
+// candidate is the figure in full.
+function firstThatFits(candidates: string[], budget: number): Figure {
+  const shown =
+    candidates.find((text) => lengthOf(text) <= budget) ?? candidates[candidates.length - 1]
+  return { shown, full: candidates[0] }
 }
 
 // "$0.1146" as before. A figure that would not fit is shortened to three significant digits, with
 // a word for large numbers ("$12.7M"). Below 0.01 four decimals would lose digits ("$0.0001" for
 // 0.000123), so a tiny value keeps its significant digits. Scientific notation is the last resort,
 // for differences the input limits still allow, such as a 1¢ pizza against a huge one.
-export function formatPricePerArea(value: number, currency: string, locale?: string): string {
+export function pricePerAreaFigure(value: number, currency: string, locale?: string): Figure {
   const format = (options: Intl.NumberFormatOptions): string =>
     new Intl.NumberFormat(locale, { style: 'currency', currency, ...options }).format(value)
   const candidates = [
     format({ notation: value >= 1 ? 'compact' : 'standard', maximumSignificantDigits: 3 }),
     format({ notation: 'scientific', maximumSignificantDigits: 2 }),
   ]
-  if (value >= 0.01) candidates.unshift(format({ minimumFractionDigits: 4 }))
+  // In full: four decimals, or a tiny value's significant digits.
+  candidates.unshift(
+    value >= 0.01 ? format({ minimumFractionDigits: 4 }) : format({ maximumSignificantDigits: 3 }),
+  )
   return firstThatFits(candidates, PRICE_FIGURE_BUDGET)
+}
+
+export function formatPricePerArea(value: number, currency: string, locale?: string): string {
+  return pricePerAreaFigure(value, currency, locale).shown
 }
 
 // "+28%" as before, and at least "+1%", because an offer that is not the best is never 0% worse.
 // A difference that would not fit is shortened the same way ("+14.2B%").
-export function formatPercentAboveBest(percent: number, locale?: string): string {
+export function percentAboveBestFigure(percent: number, locale?: string): Figure {
   const rounded = Math.max(1, Math.round(percent))
   const format = (options: Intl.NumberFormatOptions): string =>
     `+${new Intl.NumberFormat(locale, options).format(rounded)}%`
@@ -44,6 +61,10 @@ export function formatPercentAboveBest(percent: number, locale?: string): string
     ],
     PERCENT_BUDGET,
   )
+}
+
+export function formatPercentAboveBest(percent: number, locale?: string): string {
+  return percentAboveBestFigure(percent, locale).shown
 }
 
 // The visitor's own separators ("1,234.5" or "1.234,5"), so a number typed in a field is grouped

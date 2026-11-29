@@ -13,8 +13,9 @@ import {
 import { useState, type ReactElement } from 'react'
 import { pricePerSquareUnit, type Offer, type OfferRank } from '../lib/offer'
 import type { Pizza, SizeUnit } from '../lib/pizza'
-import { formatPercentAboveBest, formatPricePerArea } from '../lib/format'
+import { percentAboveBestFigure, pricePerAreaFigure } from '../lib/format'
 import { missingToCompare } from '../lib/validation'
+import { FigureText } from './FigureText'
 import { offerNameId } from './focusIds'
 import { OfferVisual } from './OfferVisual'
 import { PizzaFields } from './PizzaFields'
@@ -133,7 +134,10 @@ export function OfferCard({
                 {missing ?? '—'}
               </Text>
             ) : (
-              <Text fw={700}>{`${formatPricePerArea(unitPrice, currency)} / ${priceUnit}²`}</Text>
+              <Text fw={700}>
+                <FigureText figure={pricePerAreaFigure(unitPrice, currency)} />
+                {` / ${priceUnit}²`}
+              </Text>
             )}
             {rank && (
               <Text
@@ -141,7 +145,14 @@ export function OfferCard({
                 fw={isBest ? 700 : 400}
                 c={isBest ? 'var(--app-color-best-value)' : 'dimmed'}
               >
-                {isBest ? 'Best value' : `${formatPercentAboveBest(rank.percentAboveBest)} vs best`}
+                {isBest ? (
+                  'Best value'
+                ) : (
+                  <>
+                    <FigureText figure={percentAboveBestFigure(rank.percentAboveBest)} />
+                    {' vs best'}
+                  </>
+                )}
               </Text>
             )}
           </Group>

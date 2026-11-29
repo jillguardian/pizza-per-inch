@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   numberSeparators,
+  percentAboveBestFigure,
+  pricePerAreaFigure,
   formatPercentAboveBest,
   formatPricePerArea,
   PERCENT_BUDGET,
@@ -84,5 +86,29 @@ describe('numberSeparators', () => {
     ['fr-FR', '\u202f', ','],
   ])('uses the separators of %s', (locale, thousand, decimal) => {
     expect(numberSeparators(locale)).toEqual({ thousand, decimal })
+  })
+})
+
+describe('the full figure behind a shortened one', () => {
+  it('is the same as the shown one when nothing was shortened', () => {
+    expect(pricePerAreaFigure(0.1146, 'USD', 'en-US')).toEqual({
+      shown: '$0.1146',
+      full: '$0.1146',
+    })
+    expect(percentAboveBestFigure(28.4, 'en-US')).toEqual({ shown: '+28%', full: '+28%' })
+  })
+
+  it.each([
+    [12_732_395.4346, { shown: '$12.7M', full: '$12,732,395.4346' }],
+    [0.0000000127, { shown: '$1.3E-8', full: '$0.0000000127' }],
+  ])('gives the full price per area behind %s', (value, figure) => {
+    expect(pricePerAreaFigure(value, 'USD', 'en-US')).toEqual(figure)
+  })
+
+  it('gives the full difference behind a shortened one', () => {
+    expect(percentAboveBestFigure(14_222_222_108, 'en-US')).toEqual({
+      shown: '+14.2B%',
+      full: '+14,222,222,108%',
+    })
   })
 })
