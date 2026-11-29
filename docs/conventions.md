@@ -91,6 +91,7 @@ Layouts are checked by hand in a real browser at these widths (jsdom can't lay o
 - Design for 375px first, and make sure nothing scrolls sideways at 320px.
 - Only the add and sort buttons (and Clear, on a phone) are pinned. Settings are chosen once, so they scroll away.
   _Why:_ a tall pinned toolbar takes too much of a phone screen.
+- **From 768px a page-coloured band covers the top of the screen once the page is scrolled** (`.header-band` in `App.css`), so the pinned links never float over the text scrolling past them. It fades in over the first 1rem of scroll, because the title sits where it would be at the top of the page. It uses scroll-driven animations: a browser without them, or a visitor who asked for reduced motion, gets no band and keeps the small background behind the pinned links. Layers, bottom to top: the cards, the strip behind the pinned buttons (10), the settings and the deals switch (11), the band (12), the pinned buttons (13), the pinned links (14). `npm run a11y` checks that the band covers the top once scrolled and that the title and the pinned toggle stay reachable.
 
 ## Structure
 
