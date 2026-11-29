@@ -11,6 +11,8 @@ interface PizzaFieldsProps {
   index: number
   count: number
   showBundles: boolean
+  // What the card says is missing, which a screen reader hears at a size field that needs a value.
+  reason: string | null
   onChange: (changes: Partial<Pizza>) => void
   onAdd: () => void
   onRemove: () => void
@@ -33,6 +35,7 @@ export function PizzaFields({
   index,
   count,
   showBundles,
+  reason,
   onChange,
   onAdd,
   onRemove,
@@ -113,7 +116,7 @@ export function PizzaFields({
           <PositiveNumberInput
             key={pizza.id}
             label="Diameter"
-            noun="diameter"
+            reason={reason}
             max={MAX_SIZE}
             decimalScale={2}
             current={pizza.diameter}
@@ -126,7 +129,7 @@ export function PizzaFields({
             <PositiveNumberInput
               key={`${pizza.id}-width`}
               label="Width"
-              noun="width"
+              reason={reason}
               max={MAX_SIZE}
               decimalScale={2}
               current={pizza.width}
@@ -137,7 +140,7 @@ export function PizzaFields({
             <PositiveNumberInput
               key={`${pizza.id}-length`}
               label="Length"
-              noun="length"
+              reason={reason}
               max={MAX_SIZE}
               decimalScale={2}
               current={pizza.length}

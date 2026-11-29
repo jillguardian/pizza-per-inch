@@ -18,8 +18,8 @@ export const TEXT_TOKENS = {
   mutedText: { light: '#66707a', dark: '#a8a8a8' },
   // "Best value" text and the border of the best card, against the card.
   bestValue: { light: '#288339', dark: '#51cf66' },
-  // The message under a field that needs a value, and the field's border. Mantine's own error
-  // red is too light on white for small text.
+  // The border of a field that needs a value (Mantine's error color). Mantine's own red is too
+  // light on white, and this one would also pass as text.
   errorText: { light: '#c92a2a', dark: '#ff8787' },
 } satisfies Record<string, SchemeColor>
 

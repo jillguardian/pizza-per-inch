@@ -55,6 +55,7 @@ export function OfferCard({
   onRemove,
 }: Readonly<OfferCardProps>): ReactElement {
   const unitPrice = pricePerSquareUnit(offer, priceUnit)
+  const missing = missingToCompare(offer)
   const isBest = rank?.rank === 1
   const [selectedIndex, setSelectedIndex] = useState(0)
   // A removed pizza can leave the selection past the end.
@@ -73,6 +74,7 @@ export function OfferCard({
       index={index}
       count={offer.pizzas.length}
       showBundles={showBundles}
+      reason={missing}
       onChange={(changes) => onPizzaChange(pizza.id, changes)}
       onAdd={handleAddPizza}
       onRemove={() => onRemovePizza(pizza.id)}
@@ -111,17 +113,24 @@ export function OfferCard({
           <PositiveNumberInput
             label={`Price (${currency})`}
             description={showBundles ? 'What you pay for the whole offer.' : undefined}
-            noun="price"
+            reason={missing}
             current={offer.price}
             max={MAX_PRICE}
             decimalScale={2}
             defaultValue={offer.price}
             onValue={(price) => onChange({ price })}
           />
-          <Group justify="space-between" wrap="nowrap" mih={22} className="offer-result">
+          <Group
+            justify="space-between"
+            wrap="nowrap"
+            // As tall as the bold price line, so a card that shows what is missing in smaller text
+            // stays the same height as the others.
+            mih="calc(var(--mantine-font-size-md) * var(--mantine-line-height))"
+            className="offer-result"
+          >
             {unitPrice === null ? (
               <Text size="sm" c="dimmed">
-                {missingToCompare(offer) ?? '—'}
+                {missing ?? '—'}
               </Text>
             ) : (
               <Text fw={700}>{`${formatPricePerArea(unitPrice, currency)} / ${priceUnit}²`}</Text>

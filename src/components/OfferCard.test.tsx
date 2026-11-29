@@ -54,6 +54,10 @@ function renderCard(
   return handlers
 }
 
+// The visible line under the price that says what the offer still needs.
+const resultLine = (): string | null | undefined =>
+  document.querySelector('.offer-result')?.textContent
+
 describe('OfferCard', () => {
   it('hides the bundle controls when bundles are off', () => {
     renderCard({}, null, {}, false)
@@ -139,43 +143,67 @@ describe('OfferCard', () => {
 
   it('says what is missing when the offer cannot be compared, in place of a silent dash', () => {
     renderCard({ diameter: 0 })
-    expect(screen.getByText('Add a size to compare')).toBeTruthy()
+    expect(resultLine()).toBe('Add a size to compare')
     expect(screen.queryByText('—')).toBeNull()
   })
 
   it('says a price is missing when the price is 0', () => {
     renderCard({}, null, { price: 0 })
-    expect(screen.getByText('Add a price to compare')).toBeTruthy()
+    expect(resultLine()).toBe('Add a price to compare')
   })
 
-  it('marks an empty price as invalid once the visitor leaves the field, and links the message', async () => {
-    renderCard({}, null, { price: 0 })
-    const price = screen.getByLabelText('Price (USD)')
-
-    expect(price.getAttribute('aria-invalid')).toBe('true')
-    const message = document.getElementById(
-      (price.getAttribute('aria-describedby') ?? '').split(' ').find(Boolean) ?? '',
+  // Flagged, and described by the card's own "what is missing" line.
+  const flaggedBy = (input: HTMLElement): string | undefined => {
+    if (input.getAttribute('aria-invalid') !== 'true') return undefined
+    const ids = (input.getAttribute('aria-describedby') ?? '').split(' ')
+    return (
+      ids
+        .map((id) => document.getElementById(id)?.textContent)
+        .find((t) => /compare/.test(t ?? '')) ?? undefined
     )
-    expect(screen.getByText('Enter a price above 0.')).toBeTruthy()
-    expect(message).toBeTruthy()
+  }
+
+  it('flags an empty price and points it to the line that says what is missing', () => {
+    renderCard({}, null, { price: 0 })
+    expect(flaggedBy(screen.getByLabelText('Price (USD)'))).toBe('Add a price to compare')
   })
 
-  it('marks an empty diameter as invalid, with its own message', () => {
+  it('keeps the price description while flagged, in an offer with several pizzas', () => {
+    renderCard({}, null, { price: 0 }, true)
+    const price = screen.getByLabelText('Price (USD)')
+    expect(flaggedBy(price)).toBe('Add a price to compare')
+    const ids = (price.getAttribute('aria-describedby') ?? '').split(' ')
+    expect(
+      ids.some(
+        (id) => document.getElementById(id)?.textContent === 'What you pay for the whole offer.',
+      ),
+    ).toBe(true)
+  })
+
+  it('flags an empty diameter the same way', () => {
     renderCard({ diameter: 0 })
-    expect(screen.getByLabelText('Diameter').getAttribute('aria-invalid')).toBe('true')
-    expect(screen.getByText('Enter a diameter above 0.')).toBeTruthy()
+    expect(flaggedBy(screen.getByLabelText('Diameter'))).toBe('Add a size to compare')
   })
 
-  it('marks an empty width or length of a rectangular pizza', () => {
+  it('flags an empty width and length of a rectangular pizza', () => {
     renderCard({ shape: 'rectangular', width: 0, length: 0 })
-    expect(screen.getByText('Enter a width above 0.')).toBeTruthy()
-    expect(screen.getByText('Enter a length above 0.')).toBeTruthy()
+    expect(flaggedBy(screen.getByLabelText('Width'))).toBe('Add a size to compare')
+    expect(flaggedBy(screen.getByLabelText('Length'))).toBe('Add a size to compare')
   })
 
-  it('shows no messages when everything has a value', () => {
+  it('shows no message under the fields, only the result line (the field messages are hidden)', () => {
+    renderCard({ diameter: 0 }, null, { price: 0 })
+    const shown = screen
+      .getAllByText(/to compare/)
+      .filter((element) => !element.closest('.mantine-VisuallyHidden-root'))
+    expect(shown).toHaveLength(1)
+    expect(shown[0].closest('.offer-result')).toBeTruthy()
+  })
+
+  it('flags nothing when everything has a value', () => {
     renderCard()
-    expect(screen.queryByText(/above 0/)).toBeNull()
     expect(screen.getByLabelText('Price (USD)').getAttribute('aria-invalid')).not.toBe('true')
+    expect(screen.getByLabelText('Diameter').getAttribute('aria-invalid')).not.toBe('true')
   })
 
   it('labels the price with the currency', () => {

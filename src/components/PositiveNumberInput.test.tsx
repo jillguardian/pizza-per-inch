@@ -9,49 +9,53 @@ import { PositiveNumberInput } from './PositiveNumberInput'
 function Field({ start }: Readonly<{ start: number }>): ReactElement {
   const [value, setValue] = useState(start)
   return (
-    <PositiveNumberInput
-      label="Diameter"
-      noun="diameter"
-      current={value}
-      max={999.99}
-      defaultValue={start}
-      onValue={setValue}
-    />
+    <>
+      <PositiveNumberInput
+        label="Diameter"
+        reason="Add a size to compare"
+        current={value}
+        max={999.99}
+        defaultValue={start}
+        onValue={setValue}
+      />
+    </>
   )
 }
 
 const field = (): HTMLElement => screen.getByLabelText('Diameter')
-const message = (): HTMLElement | null => screen.queryByText('Enter a diameter above 0.')
+// Marked invalid, and described by the sentence that says what is missing.
+const flagged = (): boolean =>
+  field().getAttribute('aria-invalid') === 'true' &&
+  (field().getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .some((id) => document.getElementById(id)?.textContent === 'Add a size to compare')
 
 describe('PositiveNumberInput', () => {
-  it('says nothing while the value is above 0', () => {
+  it('is not flagged while the value is above 0', () => {
     renderWithMantine(<Field start={12} />)
-    expect(message()).toBeNull()
-    expect(field().getAttribute('aria-invalid')).not.toBe('true')
+    expect(flagged()).toBe(false)
   })
 
   it('waits while the visitor is clearing the field to type a new number', async () => {
     renderWithMantine(<Field start={12} />)
     await userEvent.clear(field())
-    expect(message()).toBeNull()
+    expect(flagged()).toBe(false)
   })
 
-  it('asks for a value once the visitor leaves the field empty', async () => {
+  it('is flagged and described by what is missing once the visitor leaves the field empty', async () => {
     renderWithMantine(<Field start={12} />)
     await userEvent.clear(field())
     await userEvent.tab()
 
-    expect(message()).toBeTruthy()
-    expect(field().getAttribute('aria-invalid')).toBe('true')
-    expect(field().getAttribute('aria-describedby')).toContain(message()?.id ?? 'no message id')
+    expect(flagged()).toBe(true)
   })
 
-  it('asks for a value when 0 is typed', async () => {
+  it('is flagged when 0 is typed', async () => {
     renderWithMantine(<Field start={12} />)
     await userEvent.clear(field())
     await userEvent.type(field(), '0')
     await userEvent.tab()
-    expect(message()).toBeTruthy()
+    expect(flagged()).toBe(true)
   })
 
   it('treats a lone "." as empty', async () => {
@@ -59,17 +63,17 @@ describe('PositiveNumberInput', () => {
     await userEvent.clear(field())
     await userEvent.type(field(), '.')
     await userEvent.tab()
-    expect(message()).toBeTruthy()
+    expect(flagged()).toBe(true)
   })
 
-  it('stops asking once a value above 0 is typed', async () => {
+  it('is no longer flagged once a value above 0 is typed', async () => {
     renderWithMantine(<Field start={0} />)
-    expect(message()).toBeTruthy()
+    expect(flagged()).toBe(true)
 
     await userEvent.type(field(), '14')
     await userEvent.tab()
 
-    expect(message()).toBeNull()
+    expect(flagged()).toBe(false)
   })
 
   it('cannot hold a negative number', async () => {
@@ -91,5 +95,33 @@ describe('PositiveNumberInput', () => {
     await userEvent.clear(field())
     await userEvent.type(field(), '999.99')
     expect((field() as HTMLInputElement).value).toBe('999.99')
+  })
+
+  it('lets a value above the limit, saved before the limit existed, be deleted digit by digit', async () => {
+    renderWithMantine(<Field start={123456} />)
+    await userEvent.click(field())
+    await userEvent.keyboard('{End}{Backspace}{Backspace}{Backspace}')
+    expect((field() as HTMLInputElement).value).toBe('123')
+  })
+
+  it('still refuses making such a value larger', async () => {
+    renderWithMantine(<Field start={123456} />)
+    await userEvent.click(field())
+    await userEvent.keyboard('{End}7')
+    expect((field() as HTMLInputElement).value).toBe('123456')
+  })
+
+  it('brings a value above the limit down to the limit when the visitor leaves the field', async () => {
+    renderWithMantine(<Field start={123456} />)
+    await userEvent.click(field())
+    await userEvent.tab()
+    expect((field() as HTMLInputElement).value).toBe('999.99')
+  })
+
+  it('adds no message of its own under the field, which would move the card', async () => {
+    renderWithMantine(<Field start={12} />)
+    await userEvent.clear(field())
+    await userEvent.tab()
+    expect(screen.queryByText(/above 0/)).toBeNull()
   })
 })

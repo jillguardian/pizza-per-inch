@@ -83,11 +83,12 @@ async function makeBusy(page: Page): Promise<void> {
 // A price and a diameter left empty, so the error messages and the "what is missing" line are on
 // the page and axe measures their contrast.
 async function showMissingValues(page: Page): Promise<void> {
+  // The message is in the result line; the fields are only flagged (red border, aria-invalid).
   await page.getByRole('textbox', { name: /Price/ }).first().fill('')
   await page.getByRole('textbox', { name: 'Diameter' }).first().fill('')
   await page.evaluate('document.activeElement?.blur(); window.scrollTo(0, 0)')
-  const shown = await page.getByText('Enter a price above 0.').count()
-  if (shown === 0) throw new Error('The empty price shows no message.')
+  const shown = await page.locator('.offer-result', { hasText: 'Add a price' }).count()
+  if (shown === 0) throw new Error('The empty price shows no message in the result line.')
 }
 
 async function scan(
@@ -271,6 +272,47 @@ async function scanLockShift(browser: Browser, url: string): Promise<Scan> {
   return { failures, notes: [] }
 }
 
+// A field that needs a value gets a red border, and its message is hidden for screen readers,
+// because the card's result line already says what is missing. Flagging must not change the
+// card's height, or the cards stop lining up: Mantine adds room under a field with an error, and
+// the result line's message is smaller text than the price it replaces.
+async function scanFlagShift(browser: Browser, url: string): Promise<Scan> {
+  const failures: string[] = []
+  for (const width of WIDTHS) {
+    const where = `flag shift, ${width}px`
+    const context = await browser.newContext({ viewport: { width, height: 900 } })
+    try {
+      const page = await context.newPage()
+      await page.goto(url)
+      await page.waitForSelector('h1')
+      const heights = async (): Promise<number[]> =>
+        (await page
+          .locator('.offer')
+          .evaluateAll((cards) =>
+            cards.map((card) => card.getBoundingClientRect().height),
+          )) as number[]
+      const before = await heights()
+      await page.getByRole('textbox', { name: /Price/ }).first().fill('')
+      await page.getByRole('textbox', { name: 'Diameter' }).first().fill('')
+      await page.evaluate('document.activeElement?.blur()')
+      const after = await heights()
+      after.forEach((height, index) => {
+        if (Math.abs(height - before[index]) > 1) {
+          failures.push(
+            `[flag shift] ${where}: card ${index + 1} went from ${Math.round(before[index])}px to ${Math.round(height)}px when its fields were flagged`,
+          )
+        }
+      })
+    } catch (error) {
+      const message = error instanceof Error ? error.message.split('\n')[0] : String(error)
+      failures.push(`[run failed] ${where}\n    ${message}`)
+    } finally {
+      await context.close()
+    }
+  }
+  return { failures, notes: [] }
+}
+
 // The longest values the inputs allow must keep each result line ("$0.1146 / in²   +28% vs best")
 // on one line: a wrapped line moves the card. src/lib/format.ts shortens figures to budgets
 // measured on a 320px phone, so this checks 320px too, then two common widths.
@@ -352,6 +394,9 @@ async function main(): Promise<void> {
     const lock = await scanLockShift(browser, url)
     failures.push(...lock.failures)
     runs += WIDTHS.length
+    const flag = await scanFlagShift(browser, url)
+    failures.push(...flag.failures)
+    runs += WIDTHS.length
     const long = await scanLongValues(browser, url)
     failures.push(...long.failures)
     runs += LONG_VALUE_WIDTHS.length * EXTREMES.length
@@ -368,7 +413,7 @@ async function main(): Promise<void> {
     return
   }
   write(
-    `No problems in ${runs} runs: axe at ${WIDTHS.join(', ')} px in light and dark, nothing moves with reduced motion, focusing a pinned control does not scroll the page, locking the deals switch moves nothing, and the longest values keep each result on one line.`,
+    `No problems in ${runs} runs: axe at ${WIDTHS.join(', ')} px in light and dark, nothing moves with reduced motion, focusing a pinned control does not scroll the page, locking the deals switch or flagging an empty field moves nothing, and the longest values keep each result on one line.`,
   )
 }
 
