@@ -45,3 +45,13 @@ export function formatPercentAboveBest(percent: number, locale?: string): string
     PERCENT_BUDGET,
   )
 }
+
+// The visitor's own separators ("1,234.5" or "1.234,5"), so a number typed in a field is grouped
+// the same way as the prices the cards show.
+export function numberSeparators(locale?: string): { thousand: string; decimal: string } {
+  const parts = new Intl.NumberFormat(locale).formatToParts(1234.5)
+  return {
+    thousand: parts.find((part) => part.type === 'group')?.value ?? ',',
+    decimal: parts.find((part) => part.type === 'decimal')?.value ?? '.',
+  }
+}

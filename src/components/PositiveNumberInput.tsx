@@ -1,5 +1,6 @@
 import { NumberInput, VisuallyHidden, type NumberInputProps } from '@mantine/core'
 import { useState, type ReactElement } from 'react'
+import { numberSeparators } from '../lib/format'
 import { toNumber } from './toNumber'
 
 interface Props extends Omit<NumberInputProps, 'error' | 'onChange' | 'onFocus' | 'onBlur'> {
@@ -21,6 +22,8 @@ interface Props extends Omit<NumberInputProps, 'error' | 'onChange' | 'onFocus' 
 // field's aria-describedby itself, so pointing at the result line is not possible.) The border
 // waits until the visitor is not typing in the field, so clearing it to type a new number does not
 // flash it.
+const SEPARATORS = numberSeparators()
+
 export function PositiveNumberInput({
   reason,
   current,
@@ -37,6 +40,8 @@ export function PositiveNumberInput({
       max={max}
       allowNegative={false}
       allowLeadingZeros={false}
+      thousandSeparator={SEPARATORS.thousand}
+      decimalSeparator={SEPARATORS.decimal}
       // An edit that makes the number smaller is always allowed, so a value above the limit can be
       // deleted. Refusing it as well left such a field impossible to edit.
       isAllowed={({ floatValue }) =>

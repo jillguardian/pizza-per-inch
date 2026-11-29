@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  numberSeparators,
   formatPercentAboveBest,
   formatPricePerArea,
   PERCENT_BUDGET,
@@ -74,4 +75,14 @@ describe('formatPercentAboveBest', () => {
       expect([...percent(value)].length).toBeLessThanOrEqual(PERCENT_BUDGET)
     },
   )
+})
+
+describe('numberSeparators', () => {
+  it.each([
+    ['en-US', ',', '.'],
+    ['de-DE', '.', ','],
+    ['fr-FR', '\u202f', ','],
+  ])('uses the separators of %s', (locale, thousand, decimal) => {
+    expect(numberSeparators(locale)).toEqual({ thousand, decimal })
+  })
 })

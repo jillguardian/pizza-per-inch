@@ -108,7 +108,7 @@ describe('PositiveNumberInput', () => {
     renderWithMantine(<Field start={123456} />)
     await userEvent.click(field())
     await userEvent.keyboard('{End}7')
-    expect((field() as HTMLInputElement).value).toBe('123456')
+    expect((field() as HTMLInputElement).value).toBe('123,456')
   })
 
   it('brings a value above the limit down to the limit when the visitor leaves the field', async () => {
@@ -123,5 +123,25 @@ describe('PositiveNumberInput', () => {
     await userEvent.clear(field())
     await userEvent.tab()
     expect(screen.queryByText(/above 0/)).toBeNull()
+  })
+
+  it('groups thousands as the visitor types, and keeps the number itself', async () => {
+    const values: number[] = []
+    renderWithMantine(
+      <PositiveNumberInput
+        label="Price"
+        reason={null}
+        current={1}
+        max={9_999_999.99}
+        defaultValue={1}
+        onValue={(value) => values.push(value)}
+      />,
+    )
+    const price = screen.getByLabelText('Price') as HTMLInputElement
+    await userEvent.clear(price)
+    await userEvent.type(price, '1234567.5')
+
+    expect(price.value).toBe('1,234,567.5')
+    expect(values.at(-1)).toBe(1234567.5)
   })
 })
