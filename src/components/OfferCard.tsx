@@ -3,7 +3,6 @@ import {
   Badge,
   Card,
   Group,
-  NumberInput,
   Paper,
   Stack,
   Text,
@@ -14,11 +13,14 @@ import {
 import { useState, type ReactElement } from 'react'
 import { pricePerSquareUnit, type Offer, type OfferRank } from '../lib/offer'
 import type { Pizza, SizeUnit } from '../lib/pizza'
+import { percentAboveBestFigure, pricePerAreaFigure } from '../lib/format'
+import { missingToCompare } from '../lib/validation'
+import { FigureText } from './FigureText'
 import { offerNameId } from './focusIds'
 import { OfferVisual } from './OfferVisual'
 import { PizzaFields } from './PizzaFields'
+import { PositiveNumberInput } from './PositiveNumberInput'
 import { rankColor } from './rankColor'
-import { toNumber } from './toNumber'
 import { TrashIcon } from './TrashIcon'
 import './OfferCard.css'
 
@@ -26,7 +28,6 @@ interface OfferCardProps {
   offer: Offer
   currency: string
   priceUnit: SizeUnit
-  priceFormat: Intl.NumberFormat
   rank: OfferRank | null
   maxSizeInches: number
   showBundles: boolean
@@ -37,11 +38,14 @@ interface OfferCardProps {
   onRemove: () => void
 }
 
+// Large enough for currencies with big numbers (a pizza costs hundreds of thousands of dong or
+// rupiah), and short enough to stay readable in the field.
+const MAX_PRICE = 9_999_999.99
+
 export function OfferCard({
   offer,
   currency,
   priceUnit,
-  priceFormat,
   rank,
   maxSizeInches,
   showBundles,
@@ -52,6 +56,7 @@ export function OfferCard({
   onRemove,
 }: Readonly<OfferCardProps>): ReactElement {
   const unitPrice = pricePerSquareUnit(offer, priceUnit)
+  const missing = missingToCompare(offer)
   const isBest = rank?.rank === 1
   const [selectedIndex, setSelectedIndex] = useState(0)
   // A removed pizza can leave the selection past the end.
@@ -105,30 +110,48 @@ export function OfferCard({
               <TrashIcon />
             </ActionIcon>
           </Group>
-          <NumberInput
+          <PositiveNumberInput
             label={`Price (${currency})`}
             description={showBundles ? 'What you pay for the whole offer.' : undefined}
-            min={0}
-            allowNegative={false}
-            allowLeadingZeros={false}
+            noun="price"
+            current={offer.price}
+            max={MAX_PRICE}
             decimalScale={2}
-            hideControls
             defaultValue={offer.price}
-            onChange={(value) => onChange({ price: toNumber(value) })}
+            onValue={(price) => onChange({ price })}
           />
-          <Group justify="space-between" wrap="nowrap" mih={22}>
-            <Text fw={700}>
-              {unitPrice === null ? '—' : `${priceFormat.format(unitPrice)} / ${priceUnit}²`}
-            </Text>
+          <Group
+            justify="space-between"
+            wrap="nowrap"
+            // As tall as the bold price line, so a card that shows what is missing in smaller text
+            // stays the same height as the others.
+            mih="calc(var(--mantine-font-size-md) * var(--mantine-line-height))"
+            className="offer-result"
+          >
+            {unitPrice === null ? (
+              <Text size="sm" c="dimmed">
+                {missing ?? '—'}
+              </Text>
+            ) : (
+              <Text fw={700}>
+                <FigureText figure={pricePerAreaFigure(unitPrice, currency)} />
+                {` / ${priceUnit}²`}
+              </Text>
+            )}
             {rank && (
               <Text
                 size="sm"
                 fw={isBest ? 700 : 400}
                 c={isBest ? 'var(--app-color-best-value)' : 'dimmed'}
               >
-                {isBest
-                  ? 'Best value'
-                  : `+${Math.max(1, Math.round(rank.percentAboveBest))}% vs best`}
+                {isBest ? (
+                  'Best value'
+                ) : (
+                  <>
+                    <FigureText figure={percentAboveBestFigure(rank.percentAboveBest)} />
+                    {' vs best'}
+                  </>
+                )}
               </Text>
             )}
           </Group>

@@ -18,6 +18,9 @@ export const TEXT_TOKENS = {
   mutedText: { light: '#66707a', dark: '#a8a8a8' },
   // "Best value" text and the border of the best card, against the card.
   bestValue: { light: '#288339', dark: '#51cf66' },
+  // The border of a field that needs a value (Mantine's error color). Mantine's own red is too
+  // light on white, and this one would also pass as text.
+  errorText: { light: '#c92a2a', dark: '#ff8787' },
 } satisfies Record<string, SchemeColor>
 
 // Fills are one color in both schemes, with white text on them: a filled component takes its
@@ -59,9 +62,11 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
   light: {
     '--mantine-color-dimmed': TEXT_TOKENS.mutedText.light,
     '--app-color-best-value': TEXT_TOKENS.bestValue.light,
+    '--mantine-color-error': TEXT_TOKENS.errorText.light,
   },
   dark: {
     '--mantine-color-dimmed': TEXT_TOKENS.mutedText.dark,
     '--app-color-best-value': TEXT_TOKENS.bestValue.dark,
+    '--mantine-color-error': TEXT_TOKENS.errorText.dark,
   },
 })

@@ -45,13 +45,6 @@ function renderCard(
       offer={{ ...offer, pizzas: [{ ...pizza, ...pizzaOverrides }], ...offerOverrides }}
       currency="USD"
       priceUnit="in"
-      priceFormat={
-        new Intl.NumberFormat('en-US', {
-          style: 'currency',
-          currency: 'USD',
-          minimumFractionDigits: 4,
-        })
-      }
       rank={rank}
       maxSizeInches={16}
       showBundles={showBundles}
@@ -144,9 +137,72 @@ describe('OfferCard', () => {
     expect(screen.getByText('$0.1273 / in²')).toBeTruthy()
   })
 
-  it('shows a dash when the offer cannot be compared', () => {
+  it('says what is missing when the offer cannot be compared, in place of a silent dash', () => {
     renderCard({ diameter: 0 })
-    expect(screen.getByText('—')).toBeTruthy()
+    expect(screen.getByText('Add a size to compare')).toBeTruthy()
+    expect(screen.queryByText('—')).toBeNull()
+  })
+
+  it('says a price is missing when the price is 0', () => {
+    renderCard({}, null, { price: 0 })
+    expect(screen.getByText('Add a price to compare')).toBeTruthy()
+  })
+
+  // The message a screen reader hears at a flagged field, or undefined when it is not flagged.
+  const flaggedBy = (input: HTMLElement): string | undefined => {
+    if (input.getAttribute('aria-invalid') !== 'true') return undefined
+    const ids = (input.getAttribute('aria-describedby') ?? '').split(' ')
+    return (
+      ids
+        .map((id) => document.getElementById(id)?.textContent)
+        .find((t) => /above 0/.test(t ?? '')) ?? undefined
+    )
+  }
+
+  it('flags an empty price, and a screen reader hears what it needs', () => {
+    renderCard({}, null, { price: 0 })
+    expect(flaggedBy(screen.getByLabelText('Price (USD)'))).toBe('Enter a price above 0.')
+  })
+
+  it('keeps the price description while flagged, in an offer with several pizzas', () => {
+    renderCard({}, null, { price: 0 }, true)
+    const price = screen.getByLabelText('Price (USD)')
+    expect(flaggedBy(price)).toBe('Enter a price above 0.')
+    const ids = (price.getAttribute('aria-describedby') ?? '').split(' ')
+    expect(
+      ids.some(
+        (id) => document.getElementById(id)?.textContent === 'What you pay for the whole offer.',
+      ),
+    ).toBe(true)
+  })
+
+  it('flags an empty diameter the same way', () => {
+    renderCard({ diameter: 0 })
+    expect(flaggedBy(screen.getByLabelText('Diameter'))).toBe('Enter a diameter above 0.')
+  })
+
+  it('flags an empty width and length of a rectangular pizza', () => {
+    renderCard({ shape: 'rectangular', width: 0, length: 0 })
+    expect(flaggedBy(screen.getByLabelText('Width'))).toBe('Enter a width above 0.')
+    expect(flaggedBy(screen.getByLabelText('Length'))).toBe('Enter a length above 0.')
+  })
+
+  it('says what the offer needs once, in the result line, whatever the fields are missing', () => {
+    renderCard({ diameter: 0 }, null, { price: 0 })
+    expect(screen.getAllByText(/to compare/)).toHaveLength(1)
+    expect(screen.getByText('Add a price and a size to compare')).toBeTruthy()
+  })
+
+  it('flags nothing when everything has a value', () => {
+    renderCard()
+    expect(screen.getByLabelText('Price (USD)').getAttribute('aria-invalid')).not.toBe('true')
+    expect(screen.getByLabelText('Diameter').getAttribute('aria-invalid')).not.toBe('true')
+  })
+
+  it('shortens a huge price per area, and keeps the full figure as a tooltip', () => {
+    renderCard({ diameter: 0.01 }, null, { price: 9_999_999.99 })
+    const shown = screen.getByText('$127B')
+    expect(shown.closest('[title]')?.getAttribute('title')).toBe('$127,323,954,346.1923')
   })
 
   it('labels the price with the currency', () => {
@@ -219,7 +275,6 @@ describe('OfferCard', () => {
     const props = {
       currency: 'USD',
       priceUnit: 'in' as const,
-      priceFormat: new Intl.NumberFormat('en-US'),
       rank: null,
       maxSizeInches: 16,
       showBundles: true,
@@ -309,13 +364,6 @@ describe('OfferCard with several pizzas', () => {
         offer={{ ...offer, price: 25, pizzas: [{ ...pizza, diameter: 16 }, second] }}
         currency="USD"
         priceUnit="in"
-        priceFormat={
-          new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: 'USD',
-            minimumFractionDigits: 4,
-          })
-        }
         rank={null}
         maxSizeInches={16}
         showBundles
