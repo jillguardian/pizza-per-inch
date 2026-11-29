@@ -84,9 +84,34 @@ describe('numberSeparators', () => {
     ['en-US', ',', '.'],
     ['de-DE', '.', ','],
     ['fr-FR', '\u202f', ','],
+    // These write a four-digit number without a thousands separator, so it is read from millions.
+    ['es-ES', '.', ','],
+    ['pl-PL', '\u00a0', ','],
+    ['pt-PT', '\u00a0', ','],
   ])('uses the separators of %s', (locale, thousand, decimal) => {
     expect(numberSeparators(locale)).toEqual({ thousand, decimal })
   })
+
+  it.each([
+    'en-US',
+    'de-DE',
+    'fr-FR',
+    'es-ES',
+    'pl-PL',
+    'pt-PT',
+    'it-IT',
+    'nl-NL',
+    'ja-JP',
+    'hi-IN',
+    'ar-EG',
+    'de-CH',
+  ])(
+    'never gives the same thousands and decimal separator, which would crash the fields (%s)',
+    (locale) => {
+      const { thousand, decimal } = numberSeparators(locale)
+      expect(thousand).not.toBe(decimal)
+    },
+  )
 })
 
 describe('the full figure behind a shortened one', () => {

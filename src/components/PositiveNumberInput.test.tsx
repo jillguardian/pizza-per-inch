@@ -12,7 +12,7 @@ function Field({ start }: Readonly<{ start: number }>): ReactElement {
     <>
       <PositiveNumberInput
         label="Diameter"
-        reason="Add a size to compare"
+        noun="diameter"
         current={value}
         max={999.99}
         defaultValue={start}
@@ -23,12 +23,12 @@ function Field({ start }: Readonly<{ start: number }>): ReactElement {
 }
 
 const field = (): HTMLElement => screen.getByLabelText('Diameter')
-// Marked invalid, and described by the sentence that says what is missing.
+// Marked invalid, and described by its own message.
 const flagged = (): boolean =>
   field().getAttribute('aria-invalid') === 'true' &&
   (field().getAttribute('aria-describedby') ?? '')
     .split(' ')
-    .some((id) => document.getElementById(id)?.textContent === 'Add a size to compare')
+    .some((id) => document.getElementById(id)?.textContent === 'Enter a diameter above 0.')
 
 describe('PositiveNumberInput', () => {
   it('is not flagged while the value is above 0', () => {
@@ -42,7 +42,7 @@ describe('PositiveNumberInput', () => {
     expect(flagged()).toBe(false)
   })
 
-  it('is flagged and described by what is missing once the visitor leaves the field empty', async () => {
+  it('is flagged and described by its own message once the visitor leaves the field empty', async () => {
     renderWithMantine(<Field start={12} />)
     await userEvent.clear(field())
     await userEvent.tab()
@@ -111,6 +111,13 @@ describe('PositiveNumberInput', () => {
     expect((field() as HTMLInputElement).value).toBe('123,456')
   })
 
+  it('refuses replacing a digit of such a value when the result is still above the limit', async () => {
+    renderWithMantine(<Field start={123456} />)
+    await userEvent.click(field())
+    await userEvent.keyboard('{Home}{Delete}5')
+    expect((field() as HTMLInputElement).value).toBe('23,456')
+  })
+
   it('brings a value above the limit down to the limit when the visitor leaves the field', async () => {
     renderWithMantine(<Field start={123456} />)
     await userEvent.click(field())
@@ -118,19 +125,12 @@ describe('PositiveNumberInput', () => {
     expect((field() as HTMLInputElement).value).toBe('999.99')
   })
 
-  it('adds no message of its own under the field, which would move the card', async () => {
-    renderWithMantine(<Field start={12} />)
-    await userEvent.clear(field())
-    await userEvent.tab()
-    expect(screen.queryByText(/above 0/)).toBeNull()
-  })
-
   it('groups thousands as the visitor types, and keeps the number itself', async () => {
     const values: number[] = []
     renderWithMantine(
       <PositiveNumberInput
         label="Price"
-        reason={null}
+        noun="price"
         current={1}
         max={9_999_999.99}
         defaultValue={1}
@@ -143,5 +143,25 @@ describe('PositiveNumberInput', () => {
 
     expect(price.value).toBe('1,234,567.5')
     expect(values.at(-1)).toBe(1234567.5)
+  })
+
+  it('treats a typed thousands separator as grouping, not as a decimal point', async () => {
+    const values: number[] = []
+    renderWithMantine(
+      <PositiveNumberInput
+        label="Price"
+        noun="price"
+        current={1}
+        max={9_999_999.99}
+        defaultValue={1}
+        onValue={(value) => values.push(value)}
+      />,
+    )
+    const price = screen.getByLabelText('Price') as HTMLInputElement
+    await userEvent.clear(price)
+    await userEvent.type(price, '1,250')
+
+    expect(price.value).toBe('1,250')
+    expect(values.at(-1)).toBe(1250)
   })
 })

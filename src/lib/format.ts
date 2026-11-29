@@ -67,12 +67,14 @@ export function formatPercentAboveBest(percent: number, locale?: string): string
   return percentAboveBestFigure(percent, locale).shown
 }
 
-// The visitor's own separators ("1,234.5" or "1.234,5"), so a number typed in a field is grouped
-// the same way as the prices the cards show.
-export function numberSeparators(locale?: string): { thousand: string; decimal: string } {
-  const parts = new Intl.NumberFormat(locale).formatToParts(1234.5)
-  return {
-    thousand: parts.find((part) => part.type === 'group')?.value ?? ',',
-    decimal: parts.find((part) => part.type === 'decimal')?.value ?? '.',
-  }
+// The visitor's own separators ("1,234,567.5" or "1.234.567,5"), so a number typed in a field is
+// grouped the same way as the prices the cards show. They are read from a number with millions:
+// Spanish, Polish and Portuguese write a four-digit number without a thousands separator. When a
+// language has none, or it would equal the decimal separator, the field does not group at all,
+// because the two must differ.
+export function numberSeparators(locale?: string): { thousand?: string; decimal: string } {
+  const parts = new Intl.NumberFormat(locale).formatToParts(1234567.5)
+  const decimal = parts.find((part) => part.type === 'decimal')?.value ?? '.'
+  const group = parts.find((part) => part.type === 'group')?.value
+  return { thousand: group !== undefined && group !== decimal ? group : undefined, decimal }
 }

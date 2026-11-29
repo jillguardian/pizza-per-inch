@@ -11,8 +11,6 @@ interface PizzaFieldsProps {
   index: number
   count: number
   showBundles: boolean
-  // What the card says is missing, which a screen reader hears at a size field that needs a value.
-  reason: string | null
   onChange: (changes: Partial<Pizza>) => void
   onAdd: () => void
   onRemove: () => void
@@ -24,18 +22,18 @@ const SHAPE_OPTIONS = [
   { value: 'rectangular', label: 'Rectangle' },
 ]
 
+// Well past any real pizza in inches or centimetres, and short enough to stay readable.
+const MAX_SIZE = 999.99
+
 // The number fields are uncontrolled (defaultValue) so Mantine owns the typed text,
 // including partial input like "0." and cleared fields. They are keyed by pizza, so showing
 // another pizza starts them afresh. The buttons are not, so they keep keyboard focus.
-// Well past any real pizza in inches or centimetres, and short enough to stay readable.
-const MAX_SIZE = 999.99
 
 export function PizzaFields({
   pizza,
   index,
   count,
   showBundles,
-  reason,
   onChange,
   onAdd,
   onRemove,
@@ -116,7 +114,7 @@ export function PizzaFields({
           <PositiveNumberInput
             key={pizza.id}
             label="Diameter"
-            reason={reason}
+            noun="diameter"
             max={MAX_SIZE}
             decimalScale={2}
             current={pizza.diameter}
@@ -129,7 +127,7 @@ export function PizzaFields({
             <PositiveNumberInput
               key={`${pizza.id}-width`}
               label="Width"
-              reason={reason}
+              noun="width"
               max={MAX_SIZE}
               decimalScale={2}
               current={pizza.width}
@@ -140,7 +138,7 @@ export function PizzaFields({
             <PositiveNumberInput
               key={`${pizza.id}-length`}
               label="Length"
-              reason={reason}
+              noun="length"
               max={MAX_SIZE}
               decimalScale={2}
               current={pizza.length}

@@ -4,9 +4,8 @@ import { numberSeparators } from '../lib/format'
 import { toNumber } from './toNumber'
 
 interface Props extends Omit<NumberInputProps, 'error' | 'onChange' | 'onFocus' | 'onBlur'> {
-  // What the card says is missing ("Add a price to compare"). A screen reader hears it at the
-  // field while the field needs a value.
-  reason: string | null
+  // The word in the message a screen reader hears at the field: "Enter a price above 0."
+  noun: string
   // The value the app holds for this field, which decides whether it is valid.
   current: number
   // The largest value the field accepts. Typing past it is refused, as the quantity field does, and
@@ -16,16 +15,25 @@ interface Props extends Omit<NumberInputProps, 'error' | 'onChange' | 'onFocus' 
 }
 
 // A price or a size. Anything at or below 0 cannot be compared, so the field gets a red border and
-// is marked invalid. The card's result line already shows what is missing, and a visible message
-// here would add a line and move the card, so the message is only for screen readers: Mantine's
-// error slot holds it hidden, with no margin, and links it to the field. (Mantine builds the
-// field's aria-describedby itself, so pointing at the result line is not possible.) The border
-// waits until the visitor is not typing in the field, so clearing it to type a new number does not
-// flash it.
+// is marked invalid. The card's result line already shows what the offer needs, and a visible
+// message here would add a line and move the card, so the field's own message ("Enter a diameter
+// above 0.") is only for screen readers: Mantine's error slot holds it hidden, with no margin, and
+// links it to the field. The border waits until the visitor is not typing in the field, so clearing
+// it to type a new number does not flash it.
 const SEPARATORS = numberSeparators()
 
+const wholeDigits = (value: number): number => String(Math.trunc(Math.abs(value))).length
+
+// A value within the limit is allowed. A value above it (saved before the limit existed) can only
+// lose digits, so it can be deleted down to the limit, but not replaced by another value above it.
+// Refusing every edit left such a field impossible to edit.
+function allowed(next: number | undefined, current: number, max: number): boolean {
+  if (next === undefined || next <= max) return true
+  return current > max && wholeDigits(next) < wholeDigits(current)
+}
+
 export function PositiveNumberInput({
-  reason,
+  noun,
   current,
   max,
   onValue,
@@ -42,15 +50,12 @@ export function PositiveNumberInput({
       allowLeadingZeros={false}
       thousandSeparator={SEPARATORS.thousand}
       decimalSeparator={SEPARATORS.decimal}
-      // An edit that makes the number smaller is always allowed, so a value above the limit can be
-      // deleted. Refusing it as well left such a field impossible to edit.
-      isAllowed={({ floatValue }) =>
-        floatValue === undefined || floatValue <= max || floatValue < current
-      }
+      // Only the visitor's own decimal separator. Mantine also takes "." and "," by default, so
+      // typing "1,250" in English gave 1.25.
+      allowedDecimalSeparators={[SEPARATORS.decimal]}
+      isAllowed={({ floatValue }) => allowed(floatValue, current, max)}
       hideControls
-      error={
-        invalid ? <VisuallyHidden>{reason ?? 'Enter a value above 0.'}</VisuallyHidden> : undefined
-      }
+      error={invalid ? <VisuallyHidden>{`Enter a ${noun} above 0.`}</VisuallyHidden> : undefined}
       // Out of the layout altogether: the slot is there only for screen readers.
       errorProps={{ style: { position: 'absolute', margin: 0 } }}
       // Only the border turns red. Mantine also colors the typed text, which adds nothing, and adds

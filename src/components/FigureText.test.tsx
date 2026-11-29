@@ -20,8 +20,7 @@ describe('FigureText', () => {
   it('gives a screen reader the full figure, and hides the short one from it', () => {
     renderWithMantine(<FigureText figure={{ shown: '+14.2B%', full: '+14,222,222,108%' }} />)
     expect(screen.getByText('+14.2B%').getAttribute('aria-hidden')).toBe('true')
-    expect(
-      screen.getByText('+14,222,222,108%').closest('.mantine-VisuallyHidden-root'),
-    ).toBeTruthy()
+    const full = screen.getByText('+14,222,222,108%')
+    expect(full.closest('[aria-hidden="true"]')).toBeNull()
   })
 })

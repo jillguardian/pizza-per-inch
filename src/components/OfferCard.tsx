@@ -75,7 +75,6 @@ export function OfferCard({
       index={index}
       count={offer.pizzas.length}
       showBundles={showBundles}
-      reason={missing}
       onChange={(changes) => onPizzaChange(pizza.id, changes)}
       onAdd={handleAddPizza}
       onRemove={() => onRemovePizza(pizza.id)}
@@ -114,7 +113,7 @@ export function OfferCard({
           <PositiveNumberInput
             label={`Price (${currency})`}
             description={showBundles ? 'What you pay for the whole offer.' : undefined}
-            reason={missing}
+            noun="price"
             current={offer.price}
             max={MAX_PRICE}
             decimalScale={2}
