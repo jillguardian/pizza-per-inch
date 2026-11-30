@@ -110,6 +110,7 @@ export default function App(): ReactElement {
   return (
     <Container component="main" size="lg" py="md">
       <LiveRegion message={message} />
+      <div className="header-band" aria-hidden="true" />
       <div className="page-actions">
         <div className="page-actions-group">
           <ColorSchemeToggle />

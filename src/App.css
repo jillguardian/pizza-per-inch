@@ -105,7 +105,7 @@ html {
   .page-actions {
     position: sticky;
     top: calc((var(--toolbar-bar-height) - var(--page-action-size)) / 2);
-    z-index: 13;
+    z-index: 14;
     height: 0;
     margin-bottom: 0;
   }
@@ -122,6 +122,64 @@ html {
     left: calc(-1 * var(--mantine-spacing-xs));
     height: var(--toolbar-bar-height);
     background: var(--mantine-color-body);
+  }
+}
+
+/* From 768px the theme toggle and the links are pinned from the first scroll, but the pinned bar's
+   own background only arrives with the add and sort buttons. This page-coloured band, as tall as
+   the pinned bar and reaching both edges of the screen, fills the top of the screen until then, so
+   the header reads as one piece. It fades in over the first 1rem of scroll, because at the top of
+   the page the title sits where the band would be. It is drawn above the scrolling content
+   (z-index 12) and below the pinned buttons (13) and links (14).
+
+   It needs scroll-driven animations. Without them the animation would end at once and the band
+   would cover the title at the top of the page, so a browser that lacks them shows no band, and
+   neither does a visitor who asked for reduced motion (every animation is off then): both keep
+   the small background behind the pinned links. */
+.header-band {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (min-width: 48em) {
+    .header-band {
+      position: sticky;
+      top: 0;
+      z-index: 12;
+      display: block;
+      height: 0;
+    }
+
+    .header-band::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto;
+      height: var(--toolbar-bar-height);
+      background: var(--mantine-color-body);
+      box-shadow: 0 0 0 100vmax var(--mantine-color-body);
+      clip-path: inset(0 -100vmax);
+      /* Invisible and letting clicks through unless the animation runs, which it does not with
+         reduced motion or on a page too short to scroll. Only the animation turns these on. */
+      opacity: 0;
+      pointer-events: none;
+      animation: header-band-in linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 1rem;
+    }
+  }
+}
+
+/* While it is invisible it lets clicks through to the title beneath. Once it shows, it catches
+   them, so content hidden behind it cannot be clicked. */
+@keyframes header-band-in {
+  from {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  to {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 

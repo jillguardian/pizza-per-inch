@@ -272,6 +272,88 @@ async function scanLockShift(browser: Browser, url: string): Promise<Scan> {
   return { failures, notes: [] }
 }
 
+// From 768px a page-coloured band fills the top of the screen once the page is scrolled, so
+// nothing shows through between the pinned links and the pinned buttons. At the top of the page
+// it is invisible and lets the title be selected. Scrolled a little, whatever is at the top of the
+// screen (between the pinned buttons and the pinned links) must be the band, and the pinned links
+// must still be on top. Where the band does not show (reduced motion, or a page too short to
+// scroll) the title must still be reachable.
+const BAND_WIDTHS = [768, 1280]
+const BAND_CASES = [
+  { name: 'scrolled', scrolls: true, height: 700, reducedMotion: 'no-preference' },
+  { name: 'reduced motion', scrolls: false, height: 700, reducedMotion: 'reduce' },
+  {
+    name: 'a page too short to scroll',
+    scrolls: false,
+    height: 4000,
+    reducedMotion: 'no-preference',
+  },
+] as const
+
+// What a click at a point reaches: "the band", "the title", a control's tag, or the element's tag.
+const WHAT_IS_AT = `(([x, y]) => {
+  const e = document.elementFromPoint(x, y)
+  if (!e) return 'nothing'
+  const hit = e.closest('.header-band, h1, input, select, button, label')
+  if (!hit) return e.tagName
+  if (hit.classList.contains('header-band')) return 'the band'
+  return hit.tagName === 'H1' ? 'the title' : hit.tagName
+})`
+
+async function scanHeaderBand(browser: Browser, url: string): Promise<Scan> {
+  const failures: string[] = []
+  for (const width of BAND_WIDTHS) {
+    for (const band of BAND_CASES) {
+      const where = `header band, ${width}px, ${band.name}`
+      const context = await browser.newContext({
+        viewport: { width, height: band.height },
+        reducedMotion: band.reducedMotion,
+      })
+      try {
+        const page = await context.newPage()
+        await page.goto(url)
+        await page.waitForSelector('h1')
+        const title = await page.locator('h1').boundingBox()
+        const titlePoint = title ? [title.x + 40, title.y + title.height / 2] : [0, 0]
+        const atTitle = await page.evaluate(`${WHAT_IS_AT}(${JSON.stringify(titlePoint)})`)
+        if (atTitle !== 'the title') {
+          failures.push(`[header band] ${where}: a click on the title reaches ${atTitle}`)
+        }
+        if (!band.scrolls) continue
+
+        await page.evaluate('window.scrollTo(0, 150)')
+        await page.waitForFunction(
+          `getComputedStyle(document.querySelector('.header-band'), '::before').opacity === '1'`,
+        )
+        // Between the pinned buttons and the pinned links, where only the band can be.
+        const gap = await page.evaluate(
+          `[(document.querySelector('.toolbar-actions').getBoundingClientRect().right + document.querySelector('.page-actions-group').getBoundingClientRect().left) / 2, 30]`,
+        )
+        const atTop = await page.evaluate(`${WHAT_IS_AT}(${JSON.stringify(gap)})`)
+        if (atTop !== 'the band') {
+          failures.push(`[header band] ${where}: scrolled 150px, ${atTop} shows at the top`)
+        }
+        const toggle = page.getByRole('radiogroup', { name: 'Color theme' })
+        if ((await toggle.count()) === 0) {
+          failures.push(`[header band] ${where}: the theme toggle is missing`)
+          continue
+        }
+        const box = await toggle.boundingBox()
+        const covered = await page.evaluate(
+          `(([x, y]) => !document.elementFromPoint(x, y)?.closest('[role=radiogroup]'))(${JSON.stringify(box ? [box.x + box.width / 2, box.y + box.height / 2] : [0, 0])})`,
+        )
+        if (covered) failures.push(`[header band] ${where}: the pinned theme toggle is covered`)
+      } catch (error) {
+        const message = error instanceof Error ? error.message.split('\n')[0] : String(error)
+        failures.push(`[run failed] ${where}\n    ${message}`)
+      } finally {
+        await context.close()
+      }
+    }
+  }
+  return { failures, notes: [] }
+}
+
 // A field that needs a value gets a red border, and its message is hidden for screen readers,
 // because the card's result line already says what is missing. Flagging must not change the
 // card's height, or the cards stop lining up: Mantine adds room under a field with an error, and
@@ -397,6 +479,9 @@ async function main(): Promise<void> {
     const flag = await scanFlagShift(browser, url)
     failures.push(...flag.failures)
     runs += WIDTHS.length
+    const band = await scanHeaderBand(browser, url)
+    failures.push(...band.failures)
+    runs += BAND_WIDTHS.length * BAND_CASES.length
     const long = await scanLongValues(browser, url)
     failures.push(...long.failures)
     runs += LONG_VALUE_WIDTHS.length * EXTREMES.length
@@ -413,7 +498,7 @@ async function main(): Promise<void> {
     return
   }
   write(
-    `No problems in ${runs} runs: axe at ${WIDTHS.join(', ')} px in light and dark, nothing moves with reduced motion, focusing a pinned control does not scroll the page, locking the deals switch or flagging an empty field moves nothing, and the longest values keep each result on one line.`,
+    `No problems in ${runs} runs: axe at ${WIDTHS.join(', ')} px in light and dark, nothing moves with reduced motion, focusing a pinned control does not scroll the page, locking the deals switch or flagging an empty field moves nothing, the header band covers the top once scrolled, and the longest values keep each result on one line.`,
   )
 }
 
