@@ -158,7 +158,10 @@ html {
       background: var(--mantine-color-body);
       box-shadow: 0 0 0 100vmax var(--mantine-color-body);
       clip-path: inset(0 -100vmax);
+      /* Invisible and letting clicks through unless the animation runs, which it does not with
+         reduced motion or on a page too short to scroll. Only the animation turns these on. */
       opacity: 0;
+      pointer-events: none;
       animation: header-band-in linear both;
       animation-timeline: scroll(root);
       animation-range: 0 1rem;

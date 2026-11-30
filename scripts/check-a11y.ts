@@ -275,45 +275,80 @@ async function scanLockShift(browser: Browser, url: string): Promise<Scan> {
 // From 768px a page-coloured band fills the top of the screen once the page is scrolled, so
 // nothing shows through between the pinned links and the pinned buttons. At the top of the page
 // it is invisible and lets the title be selected. Scrolled a little, whatever is at the top of the
-// screen must be the band (not a heading or a field), and the pinned links must still be on top.
+// screen (between the pinned buttons and the pinned links) must be the band, and the pinned links
+// must still be on top. Where the band does not show (reduced motion, or a page too short to
+// scroll) the title must still be reachable.
 const BAND_WIDTHS = [768, 1280]
+const BAND_CASES = [
+  { name: 'scrolled', scrolls: true, height: 700, reducedMotion: 'no-preference' },
+  { name: 'reduced motion', scrolls: false, height: 700, reducedMotion: 'reduce' },
+  {
+    name: 'a page too short to scroll',
+    scrolls: false,
+    height: 4000,
+    reducedMotion: 'no-preference',
+  },
+] as const
+
+// What a click at a point reaches: "the band", "the title", a control's tag, or the element's tag.
+const WHAT_IS_AT = `(([x, y]) => {
+  const e = document.elementFromPoint(x, y)
+  if (!e) return 'nothing'
+  const hit = e.closest('.header-band, h1, input, select, button, label')
+  if (!hit) return e.tagName
+  if (hit.classList.contains('header-band')) return 'the band'
+  return hit.tagName === 'H1' ? 'the title' : hit.tagName
+})`
 
 async function scanHeaderBand(browser: Browser, url: string): Promise<Scan> {
   const failures: string[] = []
   for (const width of BAND_WIDTHS) {
-    const where = `header band, ${width}px`
-    const context = await browser.newContext({ viewport: { width, height: 700 } })
-    try {
-      const page = await context.newPage()
-      await page.goto(url)
-      await page.waitForSelector('h1')
-      const topLeft = async (): Promise<string> =>
-        (await page.evaluate(
-          `(() => { const e = document.elementFromPoint(120, 30); if (!e) return 'nothing'; const hit = e.closest('.header-band, h1, input, select, button, label'); return hit ? (hit.classList.contains('header-band') ? 'the band' : hit.tagName) : e.tagName })()`,
-        )) as string
-      const atTop = await topLeft()
-      if (!/^H1$/i.test(atTop)) {
-        failures.push(
-          `[header band] ${where}: at the top of the page the title is covered (${atTop})`,
+    for (const band of BAND_CASES) {
+      const where = `header band, ${width}px, ${band.name}`
+      const context = await browser.newContext({
+        viewport: { width, height: band.height },
+        reducedMotion: band.reducedMotion,
+      })
+      try {
+        const page = await context.newPage()
+        await page.goto(url)
+        await page.waitForSelector('h1')
+        const title = await page.locator('h1').boundingBox()
+        const titlePoint = title ? [title.x + 40, title.y + title.height / 2] : [0, 0]
+        const atTitle = await page.evaluate(`${WHAT_IS_AT}(${JSON.stringify(titlePoint)})`)
+        if (atTitle !== 'the title') {
+          failures.push(`[header band] ${where}: a click on the title reaches ${atTitle}`)
+        }
+        if (!band.scrolls) continue
+
+        await page.evaluate('window.scrollTo(0, 150)')
+        await page.waitForFunction(
+          `getComputedStyle(document.querySelector('.header-band'), '::before').opacity === '1'`,
         )
-      }
-      await page.evaluate('window.scrollTo(0, 150)')
-      await page.waitForTimeout(100)
-      const scrolled = await topLeft()
-      if (scrolled !== 'the band') {
-        failures.push(
-          `[header band] ${where}: scrolled 150px, "${scrolled}" shows at the top, not the band`,
+        // Between the pinned buttons and the pinned links, where only the band can be.
+        const gap = await page.evaluate(
+          `[(document.querySelector('.toolbar-actions').getBoundingClientRect().right + document.querySelector('.page-actions-group').getBoundingClientRect().left) / 2, 30]`,
         )
+        const atTop = await page.evaluate(`${WHAT_IS_AT}(${JSON.stringify(gap)})`)
+        if (atTop !== 'the band') {
+          failures.push(`[header band] ${where}: scrolled 150px, ${atTop} shows at the top`)
+        }
+        const toggle = page.getByRole('radiogroup', { name: 'Color theme' })
+        if ((await toggle.count()) === 0) {
+          failures.push(`[header band] ${where}: the theme toggle is missing`)
+          continue
+        }
+        const box = await toggle.boundingBox()
+        const covered = await page.evaluate(
+          `(([x, y]) => !document.elementFromPoint(x, y)?.closest('[role=radiogroup]'))(${JSON.stringify(box ? [box.x + box.width / 2, box.y + box.height / 2] : [0, 0])})`,
+        )
+        if (covered) failures.push(`[header band] ${where}: the pinned theme toggle is covered`)
+      } catch (error) {
+        const message = error instanceof Error ? error.message.split('\n')[0] : String(error)
+        failures.push(`[run failed] ${where}\n    ${message}`)
+      } finally {
+        await context.close()
       }
-      const toggle = (await page.evaluate(
-        `(() => { const r = document.querySelector('[role=radiogroup]').getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return Boolean(e && e.closest('[role=radiogroup]')) })()`,
-      )) as boolean
-      if (!toggle) failures.push(`[header band] ${where}: the pinned theme toggle is covered`)
-    } catch (error) {
-      const message = error instanceof Error ? error.message.split('\n')[0] : String(error)
-      failures.push(`[run failed] ${where}\n    ${message}`)
-    } finally {
-      await context.close()
     }
   }
   return { failures, notes: [] }
@@ -446,7 +481,7 @@ async function main(): Promise<void> {
     runs += WIDTHS.length
     const band = await scanHeaderBand(browser, url)
     failures.push(...band.failures)
-    runs += BAND_WIDTHS.length
+    runs += BAND_WIDTHS.length * BAND_CASES.length
     const long = await scanLongValues(browser, url)
     failures.push(...long.failures)
     runs += LONG_VALUE_WIDTHS.length * EXTREMES.length
