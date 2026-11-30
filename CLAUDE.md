@@ -30,7 +30,7 @@ Static React/TypeScript app that compares pizza prices per area. No backend.
 ## Decisions (v1)
 
 - Round pizzas only
-- No persistence
+- No backend: the comparison is saved in the visitor's browser (`localStorage`) and shared by a link that carries it after `#`
 - Currencies come from `Intl.supportedValuesOf`
 - UI built with Mantine (`NativeSelect` for dropdowns: simpler to test and native on phones)
 - Enhancements are tracked as GitHub issues.
