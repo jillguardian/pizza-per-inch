@@ -14,10 +14,28 @@
   min-width: 0;
 }
 
-/* Clear is pulled to the right. On a phone it is among the pinned buttons, and elsewhere at the end
-   of the settings row. */
-.toolbar-clear {
+/* Share and Clear are pulled to the right. On a phone they are among the pinned
+   buttons, and elsewhere at the end of the settings row. */
+.toolbar-comparison {
+  display: flex;
+  gap: var(--mantine-spacing-xs);
   margin-left: auto;
+}
+
+/* Share briefly says "Copied" in place of its label. Every label is kept in the
+   same grid cell, the hidden ones invisible but still taking room, so the button stays as wide as
+   the longest and nothing beside it moves. */
+.toolbar-stacked-labels {
+  display: inline-grid;
+}
+
+.toolbar-stacked-labels > * {
+  grid-area: 1 / 1;
+  text-align: center;
+}
+
+.toolbar-stacked-labels > [data-shown='false'] {
+  visibility: hidden;
 }
 
 /* On a phone the secondary buttons show only their icon, to fit three buttons on one line. Their

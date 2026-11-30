@@ -7,6 +7,7 @@ import { PHONE_QUERY } from './breakpoints'
 import { ClearButton } from './ClearButton'
 import { ADD_OFFER_ID } from './focusIds'
 import { PlusIcon } from './PlusIcon'
+import { ShareButton } from './ShareButton'
 import { SortIcon } from './SortIcon'
 import './Toolbar.css'
 
@@ -23,6 +24,8 @@ interface ToolbarProps {
   onSortOffers: () => void
   offerCount: number
   onClear: () => void
+  makeShareLink: () => Promise<string>
+  announce: (message: string) => void
   onBundlesChange: (enabled: boolean) => void
 }
 
@@ -55,12 +58,25 @@ export function Toolbar({
   onSortOffers,
   offerCount,
   onClear,
+  makeShareLink,
+  announce,
   onBundlesChange,
 }: Readonly<ToolbarProps>): ReactElement {
-  // Clear joins the pinned buttons on a phone, and sits at the right end of the settings row
-  // elsewhere. It is rendered in one place only, so there is never a second Clear button hidden
-  // in the page.
+  // The buttons for the whole comparison (Share and Clear) join the pinned buttons on a phone, and
+  // sit at the right end of the settings row elsewhere. They are rendered in one place only, so
+  // there is never a second set hidden in the page.
   const phone = useMediaQuery(PHONE_QUERY, false, { getInitialValueInEffect: false })
+  const comparisonActions = (
+    <div className="toolbar-comparison">
+      <ShareButton
+        offerCount={offerCount}
+        makeLink={makeShareLink}
+        announce={announce}
+        phone={phone}
+      />
+      <ClearButton offerCount={offerCount} onConfirm={onClear} iconOnly={phone} />
+    </div>
+  )
   return (
     <>
       <div className="toolbar-settings">
@@ -78,11 +94,7 @@ export function Toolbar({
           value={priceUnit}
           onChange={(event) => onPriceUnitChange(event.currentTarget.value as SizeUnit)}
         />
-        {!phone && (
-          <div className="toolbar-clear">
-            <ClearButton offerCount={offerCount} onConfirm={onClear} iconOnly={phone} />
-          </div>
-        )}
+        {!phone && comparisonActions}
       </div>
       <div className="toolbar-strip" aria-hidden="true" />
       <div className="toolbar-actions">
@@ -99,11 +111,7 @@ export function Toolbar({
         >
           <span className="toolbar-button-label">Sort by value</span>
         </Button>
-        {phone && (
-          <div className="toolbar-clear">
-            <ClearButton offerCount={offerCount} onConfirm={onClear} iconOnly={phone} />
-          </div>
-        )}
+        {phone && comparisonActions}
       </div>
       <div className="toolbar-deals">
         {/* On a phone the switch is at the left of its own row, with its label after it. From 768px

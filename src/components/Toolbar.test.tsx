@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { Toolbar } from './Toolbar'
@@ -11,8 +11,12 @@ interface ToolbarHandlers {
   onAddOffer: Mock
   onSortOffers: Mock
   onClear: Mock
+  makeShareLink: Mock
+  announce: Mock
   onBundlesChange: Mock
 }
+
+const LINK = 'https://example.test/pizza-per-inch/#share=abc'
 
 function renderToolbar(overrides: Partial<Parameters<typeof Toolbar>[0]> = {}): ToolbarHandlers {
   const handlers = {
@@ -21,6 +25,8 @@ function renderToolbar(overrides: Partial<Parameters<typeof Toolbar>[0]> = {}): 
     onAddOffer: vi.fn(),
     onSortOffers: vi.fn(),
     onClear: vi.fn(),
+    makeShareLink: vi.fn(() => Promise.resolve(LINK)),
+    announce: vi.fn(),
     onBundlesChange: vi.fn(),
   }
   renderWithMantine(
@@ -167,6 +173,7 @@ describe('Toolbar', () => {
     const order = [
       screen.getByRole('combobox', { name: 'Currency' }),
       screen.getByRole('combobox', { name: 'Show price per' }),
+      screen.getByRole('button', { name: 'Share' }),
       screen.getByRole('button', { name: 'Clear' }),
       screen.getByRole('button', { name: 'Add offer' }),
       screen.getByRole('button', { name: 'Sort by value' }),
@@ -186,26 +193,37 @@ describe('Toolbar', () => {
       window.matchMedia = realMatchMedia
     })
 
-    it('puts Clear among the pinned buttons, after Sort by value, and still has only one', async () => {
+    const usePhone = (): void => {
       window.matchMedia = ((query: string) => ({
         matches: query.includes('max-width'),
         media: query,
         addEventListener: (): void => {},
         removeEventListener: (): void => {},
       })) as unknown as typeof window.matchMedia
+    }
+
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'share')
+    })
+
+    it('puts Share and Clear among the pinned buttons, after Sort by value, and still has one of each', async () => {
+      usePhone()
       renderToolbar()
 
       expect(labelPositionOfDealsSwitch()).toBe('right')
+      expect(screen.getAllByRole('button', { name: 'Share' })).toHaveLength(1)
       expect(screen.getAllByRole('button', { name: 'Clear' })).toHaveLength(1)
       expect(screen.getByRole('button', { name: 'Sort by value' }).getAttribute('title')).toBe(
         'Sort by value',
       )
+      expect(screen.getByRole('button', { name: 'Share' }).getAttribute('title')).toBe('Share')
       expect(screen.getByRole('button', { name: 'Clear' }).getAttribute('title')).toBe('Clear')
       const order = [
         screen.getByRole('combobox', { name: 'Currency' }),
         screen.getByRole('combobox', { name: 'Show price per' }),
         screen.getByRole('button', { name: 'Add offer' }),
         screen.getByRole('button', { name: 'Sort by value' }),
+        screen.getByRole('button', { name: 'Share' }),
         screen.getByRole('button', { name: 'Clear' }),
         screen.getByRole('switch', { name: 'Multi-pizza deals' }),
       ]
@@ -213,6 +231,84 @@ describe('Toolbar', () => {
         await userEvent.tab()
         expect(document.activeElement).toBe(control)
       }
+    })
+
+    it('opens the share sheet with the link instead of copying it', async () => {
+      usePhone()
+      const share = vi.fn(() => Promise.resolve())
+      Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+      // setup() gives the page a clipboard to watch.
+      const user = userEvent.setup()
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText')
+      renderToolbar()
+
+      await user.click(screen.getByRole('button', { name: 'Share' }))
+
+      await waitFor(() =>
+        expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: LINK })),
+      )
+      expect(writeText).not.toHaveBeenCalled()
+    })
+
+    it('says nothing when the share sheet is closed without sharing', async () => {
+      usePhone()
+      const share = vi.fn(() => Promise.reject(new DOMException('Closed', 'AbortError')))
+      Object.defineProperty(navigator, 'share', { value: share, configurable: true })
+      const { announce } = renderToolbar()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Share' }))
+
+      await waitFor(() => expect(share).toHaveBeenCalled())
+      expect(announce).not.toHaveBeenCalled()
+      expect(screen.queryByText('Failed')?.dataset.shown).not.toBe('true')
+    })
+  })
+
+  describe('Share', () => {
+    it('copies a link to this comparison and says so on the button', async () => {
+      const user = userEvent.setup()
+      const { makeShareLink, announce } = renderToolbar()
+
+      await user.click(screen.getByRole('button', { name: 'Share' }))
+
+      expect(makeShareLink).toHaveBeenCalledOnce()
+      await waitFor(() => expect(screen.getByText('Copied').dataset.shown).toBe('true'))
+      expect(await navigator.clipboard.readText()).toBe(LINK)
+      expect(announce).toHaveBeenCalledWith('Link copied. Paste it to share this comparison.')
+      // The name does not change, so a screen reader still finds the same button.
+      expect(screen.getByRole('button', { name: 'Share' })).toBeTruthy()
+    })
+
+    it('goes back to "Share" after a moment', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      try {
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+        renderToolbar()
+        await user.click(screen.getByRole('button', { name: 'Share' }))
+        await waitFor(() => expect(screen.getByText('Copied').dataset.shown).toBe('true'))
+
+        await act(() => vi.advanceTimersByTimeAsync(2000))
+
+        expect(screen.getByText('Share').dataset.shown).toBe('true')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('says when the link could not be copied', async () => {
+      const user = userEvent.setup()
+      vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('Blocked'))
+      const { announce } = renderToolbar()
+
+      await user.click(screen.getByRole('button', { name: 'Share' }))
+
+      await waitFor(() => expect(screen.getByText('Failed').dataset.shown).toBe('true'))
+      expect(announce).toHaveBeenCalledWith('The link could not be copied.')
+    })
+
+    it('has nothing to share without offers', () => {
+      renderToolbar({ offerCount: 0 })
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Share' }).disabled).toBe(true)
     })
   })
 })
