@@ -1,5 +1,5 @@
 import { Button, Group, Modal, Text } from '@mantine/core'
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import type { SavedComparison } from '../lib/saved'
 
 // What a shared link needs from the visitor: whether to replace their own offers, or to know that
@@ -16,37 +16,42 @@ interface Props {
 const offers = (count: number): string => `${count} offer${count === 1 ? '' : 's'}`
 
 export function SharedLinkDialog({ question, onReplace, onClose }: Readonly<Props>): ReactElement {
-  if (question?.kind === 'broken') {
-    return (
-      <Modal opened onClose={onClose} title="This link could not be opened" centered>
-        <Text mb="md">
-          It may have been cut short or changed along the way. Your own comparison is as it was.
-        </Text>
-        <Group justify="flex-end">
-          <Button onClick={onClose}>OK</Button>
-        </Group>
-      </Modal>
-    )
-  }
+  // The dialog fades out after the question is answered. It keeps showing the last question until
+  // then, or it would lose its text and shrink while still on screen.
+  const [last, setLast] = useState(question)
+  if (question !== null && question !== last) setLast(question)
+  const shown = question ?? last
+
   return (
     <Modal
       opened={question !== null}
       onClose={onClose}
-      title="Open the shared comparison?"
+      title={
+        shown?.kind === 'broken' ? 'This link could not be opened' : 'Open the shared comparison?'
+      }
       centered
     >
-      {question !== null && (
+      {shown?.kind === 'broken' && (
         <>
           <Text mb="md">
-            It replaces your {offers(question.ownCount)} with the{' '}
-            {offers(question.shared.offers.length)} in the link, and uses its currency and settings.
-            Your own offers cannot be brought back.
+            It may have been cut short or changed along the way. Your own comparison is as it was.
+          </Text>
+          <Group justify="flex-end">
+            <Button onClick={onClose}>OK</Button>
+          </Group>
+        </>
+      )}
+      {shown?.kind === 'replace' && (
+        <>
+          <Text mb="md">
+            It replaces your {offers(shown.ownCount)} with the {offers(shown.shared.offers.length)}{' '}
+            in the link, and uses its currency and settings. Your own offers cannot be brought back.
           </Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={onClose}>
               Keep mine
             </Button>
-            <Button onClick={() => onReplace(question.shared)}>Replace</Button>
+            <Button onClick={() => onReplace(shown.shared)}>Replace</Button>
           </Group>
         </>
       )}
