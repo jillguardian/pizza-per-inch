@@ -11,6 +11,7 @@ import { Toolbar } from './components/Toolbar'
 import { useAnnouncer } from './hooks/useAnnouncer'
 import { useBestValueAnnouncement } from './hooks/useBestValueAnnouncement'
 import { useOffers } from './hooks/useOffers'
+import { useShareLink } from './hooks/useShareLink'
 import { useSharedLink } from './hooks/useSharedLink'
 import {
   NOTHING_TO_SORT,
@@ -27,7 +28,6 @@ import { INITIAL_OFFERS, isBundle, rankOffers, sortByRank, type Offer } from './
 import { outline, type SizeUnit } from './lib/pizza'
 import { serializeSaved, type SavedComparison } from './lib/saved'
 import { loadSaved, saveComparison } from './lib/savedStorage'
-import { shareLink } from './lib/shareLink'
 
 const DEFAULT_CURRENCY = detectLocaleCurrency() ?? 'USD'
 
@@ -97,6 +97,7 @@ export default function App(): ReactElement {
   }
 
   const comparison: SavedComparison = { offers, currency, priceUnit, bundlesChosen }
+  const link = useShareLink(comparison)
   const [sharedQuestion, setSharedQuestion] = useState<SharedLinkQuestion | null>(null)
 
   function openShared(shared: SavedComparison): void {
@@ -176,7 +177,7 @@ export default function App(): ReactElement {
           onSortOffers={handleSortOffers}
           offerCount={offers.length}
           onClear={handleClear}
-          makeShareLink={() => shareLink(comparison, window.location.href)}
+          shareLink={link}
           announce={announce}
           onBundlesChange={setBundlesChosen}
         />

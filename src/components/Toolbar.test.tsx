@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { Toolbar } from './Toolbar'
@@ -11,7 +11,6 @@ interface ToolbarHandlers {
   onAddOffer: Mock
   onSortOffers: Mock
   onClear: Mock
-  makeShareLink: Mock
   announce: Mock
   onBundlesChange: Mock
 }
@@ -25,12 +24,12 @@ function renderToolbar(overrides: Partial<Parameters<typeof Toolbar>[0]> = {}): 
     onAddOffer: vi.fn(),
     onSortOffers: vi.fn(),
     onClear: vi.fn(),
-    makeShareLink: vi.fn(() => Promise.resolve(LINK)),
     announce: vi.fn(),
     onBundlesChange: vi.fn(),
   }
   renderWithMantine(
     <Toolbar
+      shareLink={LINK}
       currency="USD"
       priceUnit="in"
       showBundles={false}
@@ -267,11 +266,10 @@ describe('Toolbar', () => {
   describe('Share', () => {
     it('copies a link to this comparison and says so on the button', async () => {
       const user = userEvent.setup()
-      const { makeShareLink, announce } = renderToolbar()
+      const { announce } = renderToolbar()
 
       await user.click(screen.getByRole('button', { name: 'Share' }))
 
-      expect(makeShareLink).toHaveBeenCalledOnce()
       await waitFor(() => expect(screen.getByText('Copied').dataset.shown).toBe('true'))
       expect(await navigator.clipboard.readText()).toBe(LINK)
       expect(announce).toHaveBeenCalledWith('Link copied. Paste it to share this comparison.')
@@ -304,6 +302,44 @@ describe('Toolbar', () => {
 
       await waitFor(() => expect(screen.getByText('Failed').dataset.shown).toBe('true'))
       expect(announce).toHaveBeenCalledWith('The link could not be copied.')
+    })
+
+    // Safari refuses to copy once the click is over, so nothing may be awaited before copying.
+    it('copies during the click itself', () => {
+      userEvent.setup()
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText')
+      renderToolbar()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+
+      expect(writeText).toHaveBeenCalledWith(LINK)
+    })
+
+    it('says it failed when there is no link to give', async () => {
+      const user = userEvent.setup()
+      const { announce } = renderToolbar({ shareLink: null })
+
+      await user.click(screen.getByRole('button', { name: 'Share' }))
+
+      expect(screen.getByText('Failed').dataset.shown).toBe('true')
+      expect(announce).toHaveBeenCalledWith('The link could not be copied.')
+    })
+
+    it('starts the 2 seconds again on a second click', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      try {
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+        renderToolbar()
+        const button = screen.getByRole('button', { name: 'Share' })
+        await user.click(button)
+        await act(() => vi.advanceTimersByTimeAsync(1500))
+        await user.click(button)
+        await act(() => vi.advanceTimersByTimeAsync(1000))
+
+        expect(screen.getByText('Copied').dataset.shown).toBe('true')
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it('has nothing to share without offers', () => {

@@ -58,10 +58,15 @@ async function decompress(bytes: Uint8Array<ArrayBuffer>): Promise<string | null
   }
 }
 
-export async function shareLink(comparison: SavedComparison, pageUrl: string): Promise<string> {
+// From the comparison as saved (serializeSaved), which is also what tells two comparisons apart.
+export async function shareLinkFromSaved(savedText: string, pageUrl: string): Promise<string> {
   const url = new URL(pageUrl)
-  url.hash = HASH_PREFIX + toBase64Url(await compress(serializeSaved(comparison)))
+  url.hash = HASH_PREFIX + toBase64Url(await compress(savedText))
   return url.href
+}
+
+export function shareLink(comparison: SavedComparison, pageUrl: string): Promise<string> {
+  return shareLinkFromSaved(serializeSaved(comparison), pageUrl)
 }
 
 // The code in a link's "#" part, or null when the link carries no comparison.

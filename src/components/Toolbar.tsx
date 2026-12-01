@@ -24,7 +24,7 @@ interface ToolbarProps {
   onSortOffers: () => void
   offerCount: number
   onClear: () => void
-  makeShareLink: () => Promise<string>
+  shareLink: string | null
   announce: (message: string) => void
   onBundlesChange: (enabled: boolean) => void
 }
@@ -58,7 +58,7 @@ export function Toolbar({
   onSortOffers,
   offerCount,
   onClear,
-  makeShareLink,
+  shareLink,
   announce,
   onBundlesChange,
 }: Readonly<ToolbarProps>): ReactElement {
@@ -68,12 +68,7 @@ export function Toolbar({
   const phone = useMediaQuery(PHONE_QUERY, false, { getInitialValueInEffect: false })
   const comparisonActions = (
     <div className="toolbar-comparison">
-      <ShareButton
-        offerCount={offerCount}
-        makeLink={makeShareLink}
-        announce={announce}
-        phone={phone}
-      />
+      <ShareButton offerCount={offerCount} link={shareLink} announce={announce} phone={phone} />
       <ClearButton offerCount={offerCount} onConfirm={onClear} iconOnly={phone} />
     </div>
   )
