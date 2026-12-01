@@ -14,6 +14,7 @@ interface UseOffers {
   removeOffer: (id: number) => void
   sortOffers: () => void
   clearOffers: () => void
+  replaceOffers: (offers: Offer[]) => void
 }
 
 // Ids carry on from the highest one given, so an offer or pizza added later never reuses one. The
@@ -91,6 +92,13 @@ export function useOffers(initialOffers: Offer[] = INITIAL_OFFERS): UseOffers {
     nextPizzaId.current = nextPizzaIdFor([])
   }
 
+  // Another comparison's offers, such as a shared one, with the ids carrying on from its own.
+  function replaceOffers(replacement: Offer[]): void {
+    setOffers(replacement)
+    nextId.current = nextOfferId(replacement)
+    nextPizzaId.current = nextPizzaIdFor(replacement)
+  }
+
   return {
     offers,
     addOffer,
@@ -101,5 +109,6 @@ export function useOffers(initialOffers: Offer[] = INITIAL_OFFERS): UseOffers {
     removeOffer,
     sortOffers,
     clearOffers,
+    replaceOffers,
   }
 }

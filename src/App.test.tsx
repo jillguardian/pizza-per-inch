@@ -1,7 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { createPizza } from './lib/pizza'
+import { serializeSaved, type SavedComparison } from './lib/saved'
+import { shareLink } from './lib/shareLink'
 import { renderWithMantine } from './test/render'
 
 describe('App', () => {
@@ -460,6 +463,96 @@ describe('App', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Add offer' }))
       expect(screen.getAllByLabelText('Name')).toHaveLength(3)
       vi.restoreAllMocks()
+    })
+  })
+
+  describe('opening a shared link', () => {
+    const KEY = 'pizza-per-inch:comparison'
+    const shared: SavedComparison = {
+      offers: [
+        { id: 7, name: 'Shared special', notes: '', price: 15, pizzas: [createPizza(1, 14)] },
+      ],
+      currency: 'EUR',
+      priceUnit: 'cm',
+      bundlesChosen: false,
+    }
+    const own: SavedComparison = {
+      offers: [{ id: 1, name: 'My own', notes: '', price: 10, pizzas: [createPizza(1, 12)] }],
+      currency: 'GBP',
+      priceUnit: 'in',
+      bundlesChosen: false,
+    }
+
+    function visit(link: string): void {
+      window.history.replaceState(null, '', new URL(link).hash)
+    }
+
+    const names = (): string[] =>
+      screen.getAllByLabelText<HTMLInputElement>('Name').map((field) => field.value)
+    const status = (): string => screen.getByRole('status').textContent ?? ''
+
+    afterEach(() => {
+      window.history.replaceState(null, '', '/')
+    })
+
+    it('opens it straight away on a first visit, and tidies the address', async () => {
+      visit(await shareLink(shared, window.location.href))
+      renderWithMantine(<App />)
+
+      await waitFor(() => expect(names()).toEqual(['Shared special']))
+      expect(screen.getByLabelText('Price (EUR)')).toBeTruthy()
+      expect(window.location.hash).toBe('')
+      expect(status()).toBe('Shared comparison opened. 1 offer.')
+    })
+
+    it('asks before replacing offers of your own, and keeps them if asked to', async () => {
+      localStorage.setItem(KEY, serializeSaved(own))
+      visit(await shareLink(shared, window.location.href))
+      renderWithMantine(<App />)
+
+      const dialog = await screen.findByRole('dialog', { name: 'Open the shared comparison?' })
+      expect(dialog.textContent).toContain('It replaces your 1 offer with the 1 offer in the link')
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Keep mine' }))
+
+      expect(names()).toEqual(['My own'])
+      expect(window.location.hash).toBe('')
+    })
+
+    it('replaces offers of your own once you agree', async () => {
+      localStorage.setItem(KEY, serializeSaved(own))
+      visit(await shareLink(shared, window.location.href))
+      renderWithMantine(<App />)
+
+      const dialog = await screen.findByRole('dialog', { name: 'Open the shared comparison?' })
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Replace' }))
+
+      expect(names()).toEqual(['Shared special'])
+      expect(screen.getByLabelText('Price (EUR)')).toBeTruthy()
+      await userEvent.click(screen.getByRole('button', { name: 'Add offer' }))
+      expect(names()[1]).toBe('Offer 8')
+    })
+
+    it('says a broken link could not be opened, and keeps your own comparison', async () => {
+      localStorage.setItem(KEY, serializeSaved(own))
+      const link = await shareLink(shared, window.location.href)
+      visit(link.slice(0, -12))
+      renderWithMantine(<App />)
+
+      const dialog = await screen.findByRole('dialog', { name: 'This link could not be opened' })
+      await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }))
+
+      expect(names()).toEqual(['My own'])
+      expect(window.location.hash).toBe('')
+    })
+
+    it('opens a link pasted into the address bar of the open page', async () => {
+      renderWithMantine(<App />)
+      expect(names()).toEqual(['Small', 'Large'])
+
+      visit(await shareLink(shared, window.location.href))
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+
+      await waitFor(() => expect(names()).toEqual(['Shared special']))
     })
   })
 })

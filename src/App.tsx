@@ -6,10 +6,13 @@ import { ADD_OFFER_ID, offerNameId } from './components/focusIds'
 import { LiveRegion } from './components/LiveRegion'
 import { OfferCard } from './components/OfferCard'
 import { ProjectLinks } from './components/ProjectLinks'
+import { SharedLinkDialog, type SharedLinkQuestion } from './components/SharedLinkDialog'
 import { Toolbar } from './components/Toolbar'
 import { useAnnouncer } from './hooks/useAnnouncer'
 import { useBestValueAnnouncement } from './hooks/useBestValueAnnouncement'
 import { useOffers } from './hooks/useOffers'
+import { useShareLink } from './hooks/useShareLink'
+import { useSharedLink } from './hooks/useSharedLink'
 import {
   NOTHING_TO_SORT,
   OFFERS_CLEARED,
@@ -17,14 +20,25 @@ import {
   offerRemoved,
   pizzaAdded,
   pizzaRemoved,
+  sharedOpened,
   sortedByValue,
 } from './lib/announcements'
 import { detectLocaleCurrency, isSupportedCurrency } from './lib/currencies'
-import { isBundle, rankOffers, sortByRank, type Offer } from './lib/offer'
+import { INITIAL_OFFERS, isBundle, rankOffers, sortByRank, type Offer } from './lib/offer'
 import { outline, type SizeUnit } from './lib/pizza'
+import { serializeSaved, type SavedComparison } from './lib/saved'
 import { loadSaved, saveComparison } from './lib/savedStorage'
 
 const DEFAULT_CURRENCY = detectLocaleCurrency() ?? 'USD'
+
+function hasNothingToLose(own: SavedComparison, shared: SavedComparison): boolean {
+  const sameOffers = (a: Offer[], b: Offer[]): boolean => JSON.stringify(a) === JSON.stringify(b)
+  return (
+    own.offers.length === 0 ||
+    sameOffers(own.offers, INITIAL_OFFERS) ||
+    serializeSaved(own) === serializeSaved(shared)
+  )
+}
 
 export default function App(): ReactElement {
   const [saved] = useState(() => loadSaved(isSupportedCurrency))
@@ -38,6 +52,7 @@ export default function App(): ReactElement {
     removeOffer,
     sortOffers,
     clearOffers,
+    replaceOffers,
   } = useOffers(saved?.offers)
   const [currency, setCurrency] = useState(saved?.currency ?? DEFAULT_CURRENCY)
   const [priceUnit, setPriceUnit] = useState<SizeUnit>(saved?.priceUnit ?? 'in')
@@ -80,6 +95,31 @@ export default function App(): ReactElement {
     clearOffers()
     announce(OFFERS_CLEARED)
   }
+
+  const comparison: SavedComparison = { offers, currency, priceUnit, bundlesChosen }
+  const link = useShareLink(comparison)
+  const [sharedQuestion, setSharedQuestion] = useState<SharedLinkQuestion | null>(null)
+
+  function openShared(shared: SavedComparison): void {
+    replaceOffers(shared.offers)
+    setCurrency(shared.currency)
+    setPriceUnit(shared.priceUnit)
+    setBundlesChosen(shared.bundlesChosen)
+    setSharedQuestion(null)
+    announce(sharedOpened(shared.offers.length))
+  }
+
+  // Asks before replacing offers the visitor entered. The examples of a first visit, no offers,
+  // or the very same comparison have nothing to lose.
+  useSharedLink(isSupportedCurrency, (shared) => {
+    if (shared === null) {
+      setSharedQuestion({ kind: 'broken' })
+    } else if (hasNothingToLose(comparison, shared)) {
+      openShared(shared)
+    } else {
+      setSharedQuestion({ kind: 'replace', shared, ownCount: offers.length })
+    }
+  })
 
   function handleAddPizza(offer: Offer): void {
     addPizza(offer.id)
@@ -137,6 +177,8 @@ export default function App(): ReactElement {
           onSortOffers={handleSortOffers}
           offerCount={offers.length}
           onClear={handleClear}
+          shareLink={link}
+          announce={announce}
           onBundlesChange={setBundlesChosen}
         />
 
@@ -164,6 +206,11 @@ export default function App(): ReactElement {
           ))}
         </div>
       </div>
+      <SharedLinkDialog
+        question={sharedQuestion}
+        onReplace={openShared}
+        onClose={() => setSharedQuestion(null)}
+      />
     </Container>
   )
 }

@@ -35,3 +35,11 @@ export function bestValue(names: string[]): string {
 }
 
 export const OFFERS_CLEARED = 'All offers cleared. Add an offer to start comparing.'
+
+export const LINK_COPIED = 'Link copied. Paste it to share this comparison.'
+
+export const COPY_FAILED = 'The link could not be copied.'
+
+export function sharedOpened(count: number): string {
+  return `Shared comparison opened. ${countOf(count, 'offer')}.`
+}
