@@ -1,0 +1,4 @@
+/* Room for Ko-fi's floating button (65px tall, 16px up), so it never covers the last card. */
+.page {
+  padding-bottom: calc(65px + 16px + var(--mantine-spacing-md));
+}

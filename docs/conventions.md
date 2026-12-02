@@ -65,6 +65,13 @@ Rules for working in this repo, and why they exist. Add new ones here, not in `C
 - **Opening a shared link asks before replacing your offers.** It opens straight away when there is nothing to lose: no offers, the first visit's examples, or the same comparison. The `#share=` part is then removed from the address, so a reload shows your own comparison. A link pasted into the open page's address bar only changes the `#` part, so it is caught with `hashchange` (`src/hooks/useSharedLink.ts`).
 - **Tests start with empty storage:** `src/test/setup.ts` clears `localStorage` after every test, so one test cannot leave a comparison for the next.
 
+## Tip jar
+
+- **The "Leave a tip" button is Ko-fi's floating widget** (`src/components/KofiWidget.tsx`): Ko-fi's script draws the button and a tip panel, so there is no payment code in the app. It sits where Ko-fi puts it, at the bottom left, and `.page` keeps room below the last card so it never covers it.
+- **It loads once the page is idle,** on every visit: Ko-fi's script, its styles and a Google font. That cost is accepted on purpose, and it is why the README says so. Only the button's text and colors are set by us (the `tip` fill token and `FILL_TEXT`).
+- **Ko-fi's frames have no name,** so `KofiWidget` names them as they appear. `npm run a11y` loads the widget too, and reports the frame as "needs a human look" (axe cannot see inside it). The panel's content is checked by hand: Ko-fi blocks automated browsers.
+- **Moving it needs Ko-fi's class names.** Ko-fi's stylesheet loads after ours and ignores its own position option, so moving the button (to the right, say) means overriding `.floatingchat-container-wrap` and the popup classes with `!important`, which breaks whenever Ko-fi renames them. We left it where it is.
+
 ## Accessibility
 
 - **`npm run a11y` runs axe in real Chrome** against the production build, at 375, 768 and 1280px, in light and dark, on the example offers and on a busy page (bundle controls on, four ranked offers, sorted). It fails on any WCAG 2.x A/AA or best-practice violation, on an error thrown by the page, and on a run that could not finish. axe's "incomplete" results (checks it could not decide) are printed as notes, not failures. CI runs it as the `accessibility` job.
