@@ -67,9 +67,9 @@ Rules for working in this repo, and why they exist. Add new ones here, not in `C
 
 ## Tip jar
 
-- **The "Leave a tip" button is Ko-fi's floating widget** (`src/components/KofiWidget.tsx`): Ko-fi's script draws the button and a tip panel, so there is no payment code in the app. It sits where Ko-fi puts it, at the bottom left, and `.page` keeps room below the last card so it never covers it.
+- **The "Leave a tip" button is Ko-fi's floating widget** (`src/components/KofiWidget.tsx`): Ko-fi's script draws the button and a tip panel, so there is no payment code in the app. It sits where Ko-fi puts it, at the bottom left. Once it is drawn, `KofiWidget` puts a class on `<html>`, and `KofiWidget.css` then keeps room below the last card and a `scroll-padding-bottom`, so a field that gets keyboard focus is scrolled clear of the button (like the `scroll-padding-top` for the pinned bar). Without the button, with an ad blocker for example, the page is as it was.
 - **It loads once the page is idle,** on every visit: Ko-fi's script, its styles and a Google font. That cost is accepted on purpose, and it is why the README says so. Only the button's text and colors are set by us (the `tip` fill token and `FILL_TEXT`).
-- **Ko-fi's frames have no name,** so `KofiWidget` names them as they appear. `npm run a11y` loads the widget too, and reports the frame as "needs a human look" (axe cannot see inside it). The panel's content is checked by hand: Ko-fi blocks automated browsers.
+- **Ko-fi's frames have no name,** so `KofiWidget` names them as they appear, and stops watching once it has. `npm run a11y` waits for the button in every run, so axe sees the named frame, and reports it as "needs a human look" (axe cannot see inside it). A run of its own tabs through the page and fails if a focused field ends up under the button. When Ko-fi cannot be reached the check goes on without it and says so. The panel's content is checked by hand: Ko-fi blocks automated browsers.
 - **Moving it needs Ko-fi's class names.** Ko-fi's stylesheet loads after ours and ignores its own position option, so moving the button (to the right, say) means overriding `.floatingchat-container-wrap` and the popup classes with `!important`, which breaks whenever Ko-fi renames them. We left it where it is.
 
 ## Accessibility
