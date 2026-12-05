@@ -2,12 +2,16 @@
 
 Compare pizza prices by cost per square inch (or cm²). Enter each pizza's diameter and price, and the app shows the cost per area and highlights the best value. Pizzas are drawn to scale so size differences are easy to see.
 
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/jillguardian)
+
 ## Features
 
 - Round pizzas with name, diameter, price, and notes
 - One currency per comparison, with a size unit (inches or cm) per pizza
 - Best-value highlight
 - Remembers your comparison in this browser. It stays on your device: nothing is sent anywhere.
+- Share a comparison with a link. The offers travel inside the link, and nothing is stored on a server.
+- A "Leave a tip" button on Ko-fi. Its script loads from Ko-fi once the page is idle.
 
 ## Tech stack
 

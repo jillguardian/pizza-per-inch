@@ -34,7 +34,12 @@ export const FILL_TOKENS = {
   rank2: colors.blue[8],
   rank3: '#c2410c',
   rankOther: colors.gray[7],
+  // Ko-fi's tip button.
+  tip: '#c2410c',
 } satisfies Record<string, string>
+
+// For widgets Mantine does not draw, such as Ko-fi's button.
+export const FILL_TEXT = DEFAULT_THEME.white
 
 export type TextTokenName = keyof typeof TEXT_TOKENS
 export type FillTokenName = keyof typeof FILL_TOKENS

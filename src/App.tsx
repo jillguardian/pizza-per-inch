@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react'
 import './App.css'
 import { ColorSchemeToggle } from './components/ColorSchemeToggle'
 import { ADD_OFFER_ID, offerNameId } from './components/focusIds'
+import { KofiWidget } from './components/KofiWidget'
 import { LiveRegion } from './components/LiveRegion'
 import { OfferCard } from './components/OfferCard'
 import { ProjectLinks } from './components/ProjectLinks'
@@ -148,8 +149,9 @@ export default function App(): ReactElement {
     ),
   )
   return (
-    <Container component="main" size="lg" py="md">
+    <Container component="main" size="lg" pt="md" className="page">
       <LiveRegion message={message} />
+      <KofiWidget />
       <div className="header-band" aria-hidden="true" />
       <div className="page-actions">
         <div className="page-actions-group">

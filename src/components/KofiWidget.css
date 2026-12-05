@@ -1,0 +1,15 @@
+.page {
+  padding-bottom: var(--mantine-spacing-md);
+}
+
+/* Once Ko-fi's floating button (65px tall, 16px up) is there, the last card stops above it, and a
+   field that gets keyboard focus is scrolled clear of it, like the pinned bar at the top. */
+html.kofi-button {
+  --kofi-clearance: calc(65px + 16px + var(--mantine-spacing-md));
+
+  scroll-padding-bottom: var(--kofi-clearance);
+}
+
+html.kofi-button .page {
+  padding-bottom: var(--kofi-clearance);
+}
