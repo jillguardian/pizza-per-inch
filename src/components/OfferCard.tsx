@@ -11,7 +11,7 @@ import {
   VisuallyHidden,
 } from '@mantine/core'
 import { useState, type ReactElement } from 'react'
-import { pricePerSquareUnit, type Offer, type OfferRank } from '../lib/offer'
+import { pricePerSquareUnit, summarizeOffer, type Offer, type OfferRank } from '../lib/offer'
 import type { Pizza, SizeUnit } from '../lib/pizza'
 import { percentAboveBestFigure, pricePerAreaFigure } from '../lib/format'
 import { missingToCompare } from '../lib/validation'
@@ -31,6 +31,7 @@ interface OfferCardProps {
   rank: OfferRank | null
   maxSizeInches: number
   showBundles: boolean
+  compact: boolean
   onChange: (changes: Partial<Pick<Offer, 'name' | 'notes' | 'price'>>) => void
   onPizzaChange: (pizzaId: number, changes: Partial<Pizza>) => void
   onAddPizza: () => void
@@ -49,6 +50,7 @@ export function OfferCard({
   rank,
   maxSizeInches,
   showBundles,
+  compact,
   onChange,
   onPizzaChange,
   onAddPizza,
@@ -79,6 +81,17 @@ export function OfferCard({
       onAdd={handleAddPizza}
       onRemove={() => onRemovePizza(pizza.id)}
     />
+  )
+
+  const rankBadge = rank && (
+    <Badge
+      size="lg"
+      color={rankColor(rank.rank)}
+      title={isBest ? `Rank ${rank.rank}, best value` : `Rank ${rank.rank}`}
+      className={compact ? undefined : 'rank'}
+    >
+      <VisuallyHidden>Rank </VisuallyHidden>#{rank.rank}
+    </Badge>
   )
 
   return (
@@ -156,37 +169,39 @@ export function OfferCard({
             )}
           </Group>
         </Stack>
-        <Paper withBorder radius="md" p="sm" className="pizza-box">
-          <Stack gap="md">
-            <div className="visual-frame">
-              {rank && (
-                <Badge
-                  size="lg"
-                  color={rankColor(rank.rank)}
-                  title={isBest ? `Rank ${rank.rank}, best value` : `Rank ${rank.rank}`}
-                  className="rank"
-                >
-                  <VisuallyHidden>Rank </VisuallyHidden>#{rank.rank}
-                </Badge>
-              )}
-              <OfferVisual
-                pizza={pizza}
-                maxSizeInches={maxSizeInches}
-                index={index}
-                count={offer.pizzas.length}
-                onSelect={setSelectedIndex}
-              />
-            </div>
-            {fields}
-          </Stack>
-        </Paper>
-        <Textarea
-          label="Notes"
-          rows={2}
-          resize="none"
-          value={offer.notes}
-          onChange={(event) => onChange({ notes: event.currentTarget.value })}
-        />
+        {compact ? (
+          <Group justify="space-between" wrap="nowrap" gap="xs">
+            <Text size="sm" c="dimmed">
+              {summarizeOffer(offer)}
+            </Text>
+            {rankBadge}
+          </Group>
+        ) : (
+          <>
+            <Paper withBorder radius="md" p="sm" className="pizza-box">
+              <Stack gap="md">
+                <div className="visual-frame">
+                  {rankBadge}
+                  <OfferVisual
+                    pizza={pizza}
+                    maxSizeInches={maxSizeInches}
+                    index={index}
+                    count={offer.pizzas.length}
+                    onSelect={setSelectedIndex}
+                  />
+                </div>
+                {fields}
+              </Stack>
+            </Paper>
+            <Textarea
+              label="Notes"
+              rows={2}
+              resize="none"
+              value={offer.notes}
+              onChange={(event) => onChange({ notes: event.currentTarget.value })}
+            />
+          </>
+        )}
       </Stack>
     </Card>
   )

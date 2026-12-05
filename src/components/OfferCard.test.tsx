@@ -32,6 +32,7 @@ function renderCard(
   rank: OfferRank | null = null,
   offerOverrides: Partial<Offer> = {},
   showBundles = true,
+  compact = false,
 ): CardHandlers {
   const handlers = {
     onChange: vi.fn(),
@@ -48,6 +49,7 @@ function renderCard(
       rank={rank}
       maxSizeInches={16}
       showBundles={showBundles}
+      compact={compact}
       {...handlers}
     />,
   )
@@ -55,6 +57,46 @@ function renderCard(
 }
 
 describe('OfferCard', () => {
+  describe('when compact', () => {
+    const best: OfferRank = { rank: 1, percentAboveBest: 0 }
+
+    it('keeps the name, price, price per area and rank, and says what the offer is', () => {
+      renderCard({}, best, {}, true, true)
+
+      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('Small')
+      expect(screen.getByRole('textbox', { name: /Price/ })).toBeTruthy()
+      expect(screen.getByText(/\/ in²/)).toBeTruthy()
+      expect(screen.getByText('Best value')).toBeTruthy()
+      expect(screen.getByTitle('Rank 1, best value')).toBeTruthy()
+      expect(screen.getByText('10 in round')).toBeTruthy()
+    })
+
+    it('hides the picture, the pizza fields and Notes', () => {
+      renderCard({}, best, {}, true, true)
+
+      expect(screen.queryByRole('combobox', { name: 'Shape' })).toBeNull()
+      expect(screen.queryByRole('textbox', { name: 'Diameter' })).toBeNull()
+      expect(screen.queryByRole('img')).toBeNull()
+      expect(screen.queryByRole('textbox', { name: 'Notes' })).toBeNull()
+    })
+
+    it('says that an offer has several pizzas', () => {
+      renderCard({}, null, { pizzas: [pizza, { ...pizza, id: 2 }] }, true, true)
+
+      expect(screen.getByText('2 pizzas')).toBeTruthy()
+    })
+
+    it('still renames and removes the offer', async () => {
+      const { onChange, onRemove } = renderCard({}, null, {}, true, true)
+
+      await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), '!')
+      await userEvent.click(screen.getByRole('button', { name: 'Remove offer' }))
+
+      expect(onChange).toHaveBeenCalledWith({ name: 'Small!' })
+      expect(onRemove).toHaveBeenCalled()
+    })
+  })
+
   it('hides the bundle controls when bundles are off', () => {
     renderCard({}, null, {}, false)
 
@@ -278,6 +320,7 @@ describe('OfferCard', () => {
       rank: null,
       maxSizeInches: 16,
       showBundles: true,
+      compact: false,
       onChange: vi.fn(),
       onPizzaChange: vi.fn(),
       onAddPizza: vi.fn(),
@@ -367,6 +410,7 @@ describe('OfferCard with several pizzas', () => {
         rank={null}
         maxSizeInches={16}
         showBundles
+        compact={false}
         {...handlers}
       />,
     )

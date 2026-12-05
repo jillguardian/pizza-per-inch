@@ -56,6 +56,36 @@ describe('App', () => {
     expect(screen.getAllByText(/ \/ cm²$/)).toHaveLength(2)
   })
 
+  it('compacts every card, and brings back what was typed when they are expanded', async () => {
+    renderWithMantine(<App />)
+    const diameter = screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Diameter' })[0]
+    await userEvent.clear(diameter)
+    await userEvent.type(diameter, '14')
+
+    await userEvent.click(screen.getByRole('switch', { name: 'Compact cards' }))
+    expect(screen.queryByRole('textbox', { name: 'Diameter' })).toBeNull()
+    expect(screen.getByText('14 in round')).toBeTruthy()
+    expect(screen.getByText('16 in round')).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('switch', { name: 'Compact cards' }))
+    expect(screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Diameter' })[0].value).toBe(
+      '14',
+    )
+  })
+
+  it('starts with full cards on every visit, because compact is not remembered', async () => {
+    const { unmount } = renderWithMantine(<App />)
+    await userEvent.click(screen.getByRole('switch', { name: 'Compact cards' }))
+    unmount()
+
+    renderWithMantine(<App />)
+
+    expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Compact cards' }).checked).toBe(
+      false,
+    )
+    expect(screen.getAllByRole('textbox', { name: 'Diameter' })).toHaveLength(2)
+  })
+
   it('adds a pizza to an offer and selects it', async () => {
     renderWithMantine(<App />)
     const offer = screen.getAllByLabelText<HTMLInputElement>('Name')[0].closest('section')

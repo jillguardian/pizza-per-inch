@@ -6,7 +6,7 @@ import { preview } from 'vite'
 
 // Runs axe in real Chrome against the production build, at three widths, in light and dark mode,
 // with the example offers, with a busy page (bundle controls on, four ranked offers, sorted) and
-// with a price and a diameter left empty (the error messages).
+// with a price and a diameter left empty (the error messages) and with compact cards.
 // Real Chrome is used because color contrast cannot be measured in jsdom. Fails on any violation,
 // on an error thrown by the page, and on a run that could not finish. Prints axe's "incomplete"
 // results as notes, because those need a human look. One more run asks Chrome for reduced motion
@@ -19,7 +19,7 @@ import { preview } from 'vite'
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 const WIDTHS = [375, 768, 1280]
 const SCHEMES = ['light', 'dark'] as const
-const STATES = ['example offers', 'busy page', 'missing values'] as const
+const STATES = ['example offers', 'busy page', 'missing values', 'compact cards'] as const
 const PRICES = ['9', '18', '12', '30']
 
 // Mantine fades some colors over 0.1 s. Switching that off means axe never measures a color
@@ -81,6 +81,11 @@ async function makeBusy(page: Page): Promise<void> {
   await page.evaluate('document.activeElement?.blur(); window.scrollTo(0, 0)')
 }
 
+// The compact cards show a rank tag and a line about the offer in place of the picture and fields.
+async function makeCompact(page: Page): Promise<void> {
+  await page.getByRole('switch', { name: 'Compact cards' }).check()
+}
+
 // Ko-fi's floating button appears once the page is idle, which is after the page has loaded, so a
 // run that is about it, or that scans the page, has to wait for it. The button counts as there once
 // its frame has settled at full size (it first shows a few pixels tall, then grows to 65px, or 50px
@@ -134,6 +139,7 @@ async function scan(
     await page.addStyleTag({ content: NO_MOTION })
     if (state === 'busy page') await makeBusy(page)
     if (state === 'missing values') await showMissingValues(page)
+    if (state === 'compact cards') await makeCompact(page)
     await page.mouse.move(0, 0)
     await page.addScriptTag({ content: axeSource })
     const options = JSON.stringify({ runOnly: { type: 'tag', values: AXE_TAGS } })

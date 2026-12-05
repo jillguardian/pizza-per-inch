@@ -7,6 +7,7 @@ import {
   pricePerSquareUnit,
   rankOffers,
   sortByRank,
+  summarizeOffer,
   type Offer,
 } from './offer'
 import { createPizza, pizzaArea, type Pizza, type SizeUnit } from './pizza'
@@ -223,5 +224,26 @@ describe('sortByRank', () => {
     const offers = [offer(1, 20, round(10)), offer(2, 9, round(10))]
     sortByRank(offers)
     expect(ids(offers)).toEqual([1, 2])
+  })
+})
+
+describe('summarizeOffer', () => {
+  const offerOf = (...pizzas: Pizza[]): Offer => ({ ...createOffer(1), pizzas })
+
+  it('gives the diameter of a round pizza, in its own unit', () => {
+    expect(summarizeOffer(offerOf(round(30, 'cm')))).toBe('30 cm round')
+  })
+
+  it('gives the width and length of a rectangular pizza', () => {
+    const rectangle: Pizza = { ...round(12), shape: 'rectangular', width: 10, length: 14 }
+    expect(summarizeOffer(offerOf(rectangle))).toBe('10 × 14 in')
+  })
+
+  it('says how many of one pizza there are', () => {
+    expect(summarizeOffer(offerOf(round(12, 'in', 2)))).toBe('2 × 12 in round')
+  })
+
+  it('counts the pizzas of a bundle instead of listing them', () => {
+    expect(summarizeOffer(offerOf(round(12), round(8), round(8)))).toBe('3 pizzas')
   })
 })
