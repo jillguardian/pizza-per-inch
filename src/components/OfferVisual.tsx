@@ -1,8 +1,7 @@
-import { ActionIcon } from '@mantine/core'
-import { useEffect, useRef, type ReactElement } from 'react'
+import { type ReactElement } from 'react'
 import { outline, type Pizza } from '../lib/pizza'
-import { ChevronIcon } from './ChevronIcon'
 import { PizzaVisual } from './PizzaVisual'
+import { usePizzaArrows } from './usePizzaArrows'
 import './OfferVisual.css'
 
 interface OfferVisualProps {
@@ -11,7 +10,6 @@ interface OfferVisualProps {
   index: number
   count: number
   onSelect: (index: number) => void
-  compact: boolean
 }
 
 function describe(pizza: Pizza): string {
@@ -28,73 +26,23 @@ export function OfferVisual({
   index,
   count,
   onSelect,
-  compact,
-}: Readonly<OfferVisualProps>): ReactElement | null {
+}: Readonly<OfferVisualProps>): ReactElement {
   const { width, length } = outline(pizza, 'in')
-  const previous = useRef<HTMLButtonElement>(null)
-  const next = useRef<HTMLButtonElement>(null)
-
-  // An arrow is disabled at the end of the list, and a disabled button cannot keep focus. Once the
-  // new pizza is showing, the other arrow is enabled again and can take it.
-  const focusAfterSelect = useRef<'previous' | 'next' | null>(null)
-
-  function select(target: number): void {
-    if (target === 0) focusAfterSelect.current = 'next'
-    else if (target === count - 1) focusAfterSelect.current = 'previous'
-    onSelect(target)
-  }
-
-  useEffect(() => {
-    if (focusAfterSelect.current === null) return
-    const arrow = focusAfterSelect.current === 'next' ? next : previous
-    arrow.current?.focus()
-    focusAfterSelect.current = null
-  }, [index])
-
-  // Compact cards leave out the picture and keep the arrows, which are the only way to another pizza.
-  if (compact && count === 1) return null
+  const arrow = usePizzaArrows(index, count, onSelect)
 
   return (
-    <div className={compact ? 'offer-visual compact' : 'offer-visual'}>
-      {count > 1 && (
-        <ActionIcon
-          ref={previous}
-          variant="subtle"
-          color="gray"
-          size={32}
-          aria-label="Previous pizza"
-          disabled={index === 0}
-          onClick={() => select(index - 1)}
-          className="arrow previous"
-        >
-          <ChevronIcon direction="left" />
-        </ActionIcon>
-      )}
-      {!compact && (
-        <div className="picture">
-          <PizzaVisual
-            shape={pizza.shape}
-            width={width}
-            length={length}
-            maxSize={maxSizeInches}
-            label={describe(pizza)}
-          />
-        </div>
-      )}
-      {count > 1 && (
-        <ActionIcon
-          ref={next}
-          variant="subtle"
-          color="gray"
-          size={32}
-          aria-label="Next pizza"
-          disabled={index === count - 1}
-          onClick={() => select(index + 1)}
-          className="arrow next"
-        >
-          <ChevronIcon direction="right" />
-        </ActionIcon>
-      )}
+    <div className="offer-visual">
+      {count > 1 && arrow('previous', { variant: 'subtle', className: 'arrow previous' })}
+      <div className="picture">
+        <PizzaVisual
+          shape={pizza.shape}
+          width={width}
+          length={length}
+          maxSize={maxSizeInches}
+          label={describe(pizza)}
+        />
+      </div>
+      {count > 1 && arrow('next', { variant: 'subtle', className: 'arrow next' })}
     </div>
   )
 }

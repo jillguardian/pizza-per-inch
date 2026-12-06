@@ -121,9 +121,9 @@ describe('Toolbar', () => {
     )
   })
 
-  it('has a switch for compact cards, off to begin with, that reports being turned on', async () => {
+  it('has a switch for compact layout, off to begin with, that reports being turned on', async () => {
     const { onCompactChange } = renderToolbar()
-    const compact = screen.getByRole<HTMLInputElement>('switch', { name: 'Compact cards' })
+    const compact = screen.getByRole<HTMLInputElement>('switch', { name: 'Compact layout' })
     expect(compact.checked).toBe(false)
 
     await userEvent.click(compact)
@@ -189,7 +189,7 @@ describe('Toolbar', () => {
       screen.getByRole('button', { name: 'Clear' }),
       screen.getByRole('button', { name: 'Add offer' }),
       screen.getByRole('button', { name: 'Sort by value' }),
-      screen.getByRole('switch', { name: 'Compact cards' }),
+      screen.getByRole('switch', { name: 'Compact layout' }),
       screen.getByRole('switch', { name: 'Multi-pizza deals' }),
     ]
 
@@ -238,7 +238,7 @@ describe('Toolbar', () => {
         screen.getByRole('button', { name: 'Sort by value' }),
         screen.getByRole('button', { name: 'Share' }),
         screen.getByRole('button', { name: 'Clear' }),
-        screen.getByRole('switch', { name: 'Compact cards' }),
+        screen.getByRole('switch', { name: 'Compact layout' }),
         screen.getByRole('switch', { name: 'Multi-pizza deals' }),
       ]
       for (const control of order) {

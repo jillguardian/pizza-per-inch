@@ -119,7 +119,7 @@ export function Toolbar({
         <div className="toolbar-switches">
           <Switch
             labelPosition={phone ? 'right' : 'left'}
-            label="Compact cards"
+            label="Compact layout"
             checked={compact}
             onChange={(event) => onCompactChange(event.currentTarget.checked)}
           />

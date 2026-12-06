@@ -58,14 +58,14 @@ describe('App', () => {
 
   it('compacts every card, and still lets the size be changed', async () => {
     renderWithMantine(<App />)
-    await userEvent.click(screen.getByRole('switch', { name: 'Compact cards' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Compact layout' }))
     expect(screen.queryByRole('img')).toBeNull()
     expect(screen.queryByRole('textbox', { name: 'Notes' })).toBeNull()
 
     const diameter = screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Diameter' })[0]
     await userEvent.clear(diameter)
     await userEvent.type(diameter, '14')
-    await userEvent.click(screen.getByRole('switch', { name: 'Compact cards' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Compact layout' }))
 
     expect(screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Diameter' })[0].value).toBe(
       '14',
@@ -75,12 +75,12 @@ describe('App', () => {
 
   it('starts with full cards on every visit, because compact is not remembered', async () => {
     const { unmount } = renderWithMantine(<App />)
-    await userEvent.click(screen.getByRole('switch', { name: 'Compact cards' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Compact layout' }))
     unmount()
 
     renderWithMantine(<App />)
 
-    expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Compact cards' }).checked).toBe(
+    expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Compact layout' }).checked).toBe(
       false,
     )
     expect(screen.getAllByRole('textbox', { name: 'Diameter' })).toHaveLength(2)

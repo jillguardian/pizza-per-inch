@@ -77,6 +77,8 @@ export function OfferCard({
       index={index}
       count={offer.pizzas.length}
       showBundles={showBundles}
+      compact={compact}
+      onSelect={setSelectedIndex}
       onChange={(changes) => onPizzaChange(pizza.id, changes)}
       onAdd={handleAddPizza}
       onRemove={() => onRemovePizza(pizza.id)}
@@ -85,7 +87,7 @@ export function OfferCard({
 
   const rankBadge = rank && (
     <Badge
-      size="lg"
+      size={compact ? 'md' : 'lg'}
       color={rankColor(rank.rank)}
       title={isBest ? `Rank ${rank.rank}, best value` : `Rank ${rank.rank}`}
       className={compact ? undefined : 'rank'}
@@ -112,7 +114,6 @@ export function OfferCard({
               onChange={(event) => onChange({ name: event.currentTarget.value })}
               style={{ flex: 1, minWidth: 0 }}
             />
-            {compact && rankBadge}
             <ActionIcon
               variant="light"
               color="red"
@@ -153,35 +154,28 @@ export function OfferCard({
               </Text>
             )}
             {rank && (
-              <Text
-                size="sm"
-                fw={isBest ? 700 : 400}
-                c={isBest ? 'var(--app-color-best-value)' : 'dimmed'}
-              >
-                {isBest ? (
-                  'Best value'
-                ) : (
-                  <>
-                    <FigureText figure={percentAboveBestFigure(rank.percentAboveBest)} />
-                    {' vs best'}
-                  </>
-                )}
-              </Text>
+              <Group gap="xs" wrap="nowrap">
+                {compact && rankBadge}
+                <Text
+                  size="sm"
+                  fw={isBest ? 700 : 400}
+                  c={isBest ? 'var(--app-color-best-value)' : 'dimmed'}
+                >
+                  {isBest ? (
+                    'Best value'
+                  ) : (
+                    <>
+                      <FigureText figure={percentAboveBestFigure(rank.percentAboveBest)} />
+                      {' vs best'}
+                    </>
+                  )}
+                </Text>
+              </Group>
             )}
           </Group>
         </Stack>
         {compact ? (
-          <Stack gap="md">
-            <OfferVisual
-              pizza={pizza}
-              maxSizeInches={maxSizeInches}
-              index={index}
-              count={offer.pizzas.length}
-              onSelect={setSelectedIndex}
-              compact
-            />
-            {fields}
-          </Stack>
+          fields
         ) : (
           <Paper withBorder radius="md" p="sm" className="pizza-box">
             <Stack gap="md">
@@ -193,7 +187,6 @@ export function OfferCard({
                   index={index}
                   count={offer.pizzas.length}
                   onSelect={setSelectedIndex}
-                  compact={false}
                 />
               </div>
               {fields}

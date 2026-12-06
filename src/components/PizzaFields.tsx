@@ -5,12 +5,15 @@ import { CloseIcon } from './CloseIcon'
 import { PlusIcon } from './PlusIcon'
 import { PositiveNumberInput } from './PositiveNumberInput'
 import { QuantityInput } from './QuantityInput'
+import { usePizzaArrows } from './usePizzaArrows'
 
 interface PizzaFieldsProps {
   pizza: Pizza
   index: number
   count: number
   showBundles: boolean
+  compact: boolean
+  onSelect: (index: number) => void
   onChange: (changes: Partial<Pizza>) => void
   onAdd: () => void
   onRemove: () => void
@@ -34,11 +37,14 @@ export function PizzaFields({
   index,
   count,
   showBundles,
+  compact,
+  onSelect,
   onChange,
   onAdd,
   onRemove,
 }: Readonly<PizzaFieldsProps>): ReactElement {
   const addButton = useRef<HTMLButtonElement>(null)
+  const arrow = usePizzaArrows(index, count, onSelect)
 
   // Remove is disabled once one pizza is left, and a disabled button cannot keep focus.
   const removeLeavesOnePizza = count === 2
@@ -66,30 +72,35 @@ export function PizzaFields({
             Same pizza, several of them → Quantity
             <br />A different pizza in the deal → Add
           </Text>
-          <Button.Group className="pizza-actions">
-            <Button
-              ref={addButton}
-              variant="default"
-              size="sm"
-              leftSection={<PlusIcon />}
-              aria-label="Add pizza"
-              style={{ flex: 1 }}
-              onClick={onAdd}
-            >
-              Add
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              leftSection={<CloseIcon />}
-              aria-label="Remove pizza"
-              style={{ flex: 1 }}
-              disabled={count === 1}
-              onClick={handleRemove}
-            >
-              Remove
-            </Button>
-          </Button.Group>
+          {/* A card that shows no picture has no arrows beside it, so they join Add and Remove. */}
+          <Group gap="xs" wrap="nowrap">
+            {compact && count > 1 && arrow('previous', { variant: 'default', size: 30 })}
+            <Button.Group className="pizza-actions" style={{ flex: 1 }}>
+              <Button
+                ref={addButton}
+                variant="default"
+                size="sm"
+                leftSection={<PlusIcon />}
+                aria-label="Add pizza"
+                style={{ flex: 1 }}
+                onClick={onAdd}
+              >
+                Add
+              </Button>
+              <Button
+                variant="default"
+                size="sm"
+                leftSection={<CloseIcon />}
+                aria-label="Remove pizza"
+                style={{ flex: 1 }}
+                disabled={count === 1}
+                onClick={handleRemove}
+              >
+                Remove
+              </Button>
+            </Button.Group>
+            {compact && count > 1 && arrow('next', { variant: 'default', size: 30 })}
+          </Group>
         </div>
       )}
       <Group gap="xs" align="flex-end" wrap="nowrap">
