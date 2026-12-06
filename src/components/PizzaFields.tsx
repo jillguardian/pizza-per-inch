@@ -64,13 +64,17 @@ export function PizzaFields({
     >
       {showBundles && (
         <div>
-          {/* A card that shows no picture has no arrows beside it, so they flank the label. */}
+          {/* A card that shows no picture has no arrows beside it, so they go with the label. */}
           <Group gap="xs" wrap="nowrap" justify="space-between" mb={4}>
-            {arrows && arrow('previous', { variant: 'default', size: 30 })}
             <Text size="sm" fw={500}>
               {count > 1 ? `Pizza ${index + 1} of ${count}` : `Pizza ${index + 1}`}
             </Text>
-            {arrows && arrow('next', { variant: 'default', size: 30 })}
+            {arrows && (
+              <Group gap="xs" wrap="nowrap">
+                {arrow('previous', { variant: 'default', size: 30 })}
+                {arrow('next', { variant: 'default', size: 30 })}
+              </Group>
+            )}
           </Group>
           {!compact && (
             <Text size="xs" c="dimmed" mb={6}>

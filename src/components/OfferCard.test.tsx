@@ -96,7 +96,7 @@ describe('OfferCard', () => {
       expect(onPizzaChange).toHaveBeenCalledWith(1, { shape: 'rectangular' })
     })
 
-    it('puts the arrows on either side of the pizza label', () => {
+    it('puts the arrows in the row of the pizza label', () => {
       renderCard({}, null, { pizzas: [pizza, { ...pizza, id: 2 }] }, true, true)
 
       const row = screen.getByText('Pizza 1 of 2').parentElement
