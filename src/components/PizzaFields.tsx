@@ -72,12 +72,14 @@ export function PizzaFields({
             </Text>
             {arrows && arrow('next', { variant: 'default', size: 30 })}
           </Group>
-          <Text size="xs" c="dimmed" mb={6}>
-            Just one pizza → nothing to do
-            <br />
-            Same pizza, several of them → Quantity
-            <br />A different pizza in the deal → Add
-          </Text>
+          {!compact && (
+            <Text size="xs" c="dimmed" mb={6}>
+              Just one pizza → nothing to do
+              <br />
+              Same pizza, several of them → Quantity
+              <br />A different pizza in the deal → Add
+            </Text>
+          )}
           <Button.Group className="pizza-actions">
             <Button
               ref={addButton}

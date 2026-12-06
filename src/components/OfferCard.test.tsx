@@ -73,6 +73,13 @@ describe('OfferCard', () => {
       expect(screen.getByRole('button', { name: 'Add pizza' })).toBeTruthy()
     })
 
+    it('leaves out the hint about when to use Quantity and Add', () => {
+      renderCard({}, null, {}, true, true)
+
+      expect(screen.queryByText(/nothing to do/)).toBeNull()
+      expect(screen.getByRole('button', { name: 'Add pizza' })).toBeTruthy()
+    })
+
     it('keeps the result and the rank', () => {
       renderCard({}, best, {}, true, true)
 
