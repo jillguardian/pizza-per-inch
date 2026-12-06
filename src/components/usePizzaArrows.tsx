@@ -1,12 +1,13 @@
-import { ActionIcon } from '@mantine/core'
+import { ActionIcon, Button } from '@mantine/core'
 import { useEffect, useRef, type ReactElement } from 'react'
 import { ChevronIcon } from './ChevronIcon'
 
 export type ArrowDirection = 'previous' | 'next'
 
 interface ArrowOptions {
-  variant: 'subtle' | 'default'
-  size?: number
+  // In a button group, the arrow is a button like its neighbors. Beside the picture it is a bare
+  // icon.
+  inGroup?: boolean
   className?: string
 }
 
@@ -15,7 +16,7 @@ export function usePizzaArrows(
   index: number,
   count: number,
   onSelect: (index: number) => void,
-): (direction: ArrowDirection, options: ArrowOptions) => ReactElement {
+): (direction: ArrowDirection, options?: ArrowOptions) => ReactElement {
   const previous = useRef<HTMLButtonElement>(null)
   const next = useRef<HTMLButtonElement>(null)
 
@@ -36,32 +37,24 @@ export function usePizzaArrows(
     focusAfterSelect.current = null
   }, [index])
 
-  return (direction, { variant, size = 32, className }) =>
-    direction === 'previous' ? (
-      <ActionIcon
-        ref={previous}
-        variant={variant}
-        color="gray"
-        size={size}
-        aria-label="Previous pizza"
-        disabled={index === 0}
-        onClick={() => select(index - 1)}
-        className={className}
-      >
-        <ChevronIcon direction="left" />
-      </ActionIcon>
+  return (direction, { inGroup = false, className } = {}): ReactElement => {
+    const isPrevious = direction === 'previous'
+    const common = {
+      ref: isPrevious ? previous : next,
+      'aria-label': isPrevious ? 'Previous pizza' : 'Next pizza',
+      disabled: isPrevious ? index === 0 : index === count - 1,
+      onClick: (): void => select(isPrevious ? index - 1 : index + 1),
+      className,
+    }
+    const icon = <ChevronIcon direction={isPrevious ? 'left' : 'right'} />
+    return inGroup ? (
+      <Button {...common} variant="default" size="sm" px="xs">
+        {icon}
+      </Button>
     ) : (
-      <ActionIcon
-        ref={next}
-        variant={variant}
-        color="gray"
-        size={size}
-        aria-label="Next pizza"
-        disabled={index === count - 1}
-        onClick={() => select(index + 1)}
-        className={className}
-      >
-        <ChevronIcon direction="right" />
+      <ActionIcon {...common} variant="subtle" color="gray" size={32}>
+        {icon}
       </ActionIcon>
     )
+  }
 }

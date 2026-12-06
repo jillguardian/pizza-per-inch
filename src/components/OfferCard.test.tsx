@@ -96,13 +96,13 @@ describe('OfferCard', () => {
       expect(onPizzaChange).toHaveBeenCalledWith(1, { shape: 'rectangular' })
     })
 
-    it('puts the arrows in the row of the pizza label', () => {
+    it('joins the arrows to Add and Remove in one group of buttons', () => {
       renderCard({}, null, { pizzas: [pizza, { ...pizza, id: 2 }] }, true, true)
 
-      const row = screen.getByText('Pizza 1 of 2').parentElement
-      expect(row?.contains(screen.getByRole('button', { name: 'Previous pizza' }))).toBe(true)
-      expect(row?.contains(screen.getByRole('button', { name: 'Next pizza' }))).toBe(true)
-      expect(row?.contains(screen.getByRole('button', { name: 'Add pizza' }))).toBe(false)
+      const group = screen.getByRole('button', { name: 'Add pizza' }).parentElement
+      expect(group?.contains(screen.getByRole('button', { name: 'Previous pizza' }))).toBe(true)
+      expect(group?.contains(screen.getByRole('button', { name: 'Remove pizza' }))).toBe(true)
+      expect(group?.contains(screen.getByRole('button', { name: 'Next pizza' }))).toBe(true)
     })
 
     it('still moves between the pizzas of an offer', async () => {

@@ -32,7 +32,7 @@ export function OfferVisual({
 
   return (
     <div className="offer-visual">
-      {count > 1 && arrow('previous', { variant: 'subtle', className: 'arrow previous' })}
+      {count > 1 && arrow('previous', { className: 'arrow previous' })}
       <div className="picture">
         <PizzaVisual
           shape={pizza.shape}
@@ -42,7 +42,7 @@ export function OfferVisual({
           label={describe(pizza)}
         />
       </div>
-      {count > 1 && arrow('next', { variant: 'subtle', className: 'arrow next' })}
+      {count > 1 && arrow('next', { className: 'arrow next' })}
     </div>
   )
 }

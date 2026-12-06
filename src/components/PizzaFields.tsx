@@ -64,18 +64,9 @@ export function PizzaFields({
     >
       {showBundles && (
         <div>
-          {/* A card that shows no picture has no arrows beside it, so they go with the label. */}
-          <Group gap="xs" wrap="nowrap" justify="space-between" mb={4}>
-            <Text size="sm" fw={500}>
-              {count > 1 ? `Pizza ${index + 1} of ${count}` : `Pizza ${index + 1}`}
-            </Text>
-            {arrows && (
-              <Group gap="xs" wrap="nowrap">
-                {arrow('previous', { variant: 'default', size: 30 })}
-                {arrow('next', { variant: 'default', size: 30 })}
-              </Group>
-            )}
-          </Group>
+          <Text size="sm" fw={500} mb={4}>
+            {count > 1 ? `Pizza ${index + 1} of ${count}` : `Pizza ${index + 1}`}
+          </Text>
           {!compact && (
             <Text size="xs" c="dimmed" mb={6}>
               Just one pizza → nothing to do
@@ -84,7 +75,9 @@ export function PizzaFields({
               <br />A different pizza in the deal → Add
             </Text>
           )}
+          {/* A card that shows no picture has no arrows beside it, so they join Add and Remove. */}
           <Button.Group className="pizza-actions">
+            {arrows && arrow('previous', { inGroup: true })}
             <Button
               ref={addButton}
               variant="default"
@@ -107,6 +100,7 @@ export function PizzaFields({
             >
               Remove
             </Button>
+            {arrows && arrow('next', { inGroup: true })}
           </Button.Group>
         </div>
       )}
