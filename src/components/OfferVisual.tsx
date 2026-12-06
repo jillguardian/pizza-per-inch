@@ -11,6 +11,7 @@ interface OfferVisualProps {
   index: number
   count: number
   onSelect: (index: number) => void
+  compact: boolean
 }
 
 function describe(pizza: Pizza): string {
@@ -27,7 +28,8 @@ export function OfferVisual({
   index,
   count,
   onSelect,
-}: Readonly<OfferVisualProps>): ReactElement {
+  compact,
+}: Readonly<OfferVisualProps>): ReactElement | null {
   const { width, length } = outline(pizza, 'in')
   const previous = useRef<HTMLButtonElement>(null)
   const next = useRef<HTMLButtonElement>(null)
@@ -49,8 +51,11 @@ export function OfferVisual({
     focusAfterSelect.current = null
   }, [index])
 
+  // Compact cards leave out the picture and keep the arrows, which are the only way to another pizza.
+  if (compact && count === 1) return null
+
   return (
-    <div className="offer-visual">
+    <div className={compact ? 'offer-visual compact' : 'offer-visual'}>
       {count > 1 && (
         <ActionIcon
           ref={previous}
@@ -65,15 +70,17 @@ export function OfferVisual({
           <ChevronIcon direction="left" />
         </ActionIcon>
       )}
-      <div className="picture">
-        <PizzaVisual
-          shape={pizza.shape}
-          width={width}
-          length={length}
-          maxSize={maxSizeInches}
-          label={describe(pizza)}
-        />
-      </div>
+      {!compact && (
+        <div className="picture">
+          <PizzaVisual
+            shape={pizza.shape}
+            width={width}
+            length={length}
+            maxSize={maxSizeInches}
+            label={describe(pizza)}
+          />
+        </div>
+      )}
       {count > 1 && (
         <ActionIcon
           ref={next}

@@ -60,40 +60,41 @@ describe('OfferCard', () => {
   describe('when compact', () => {
     const best: OfferRank = { rank: 1, percentAboveBest: 0 }
 
-    it('keeps the name, price, price per area and rank, and says what the offer is', () => {
+    it('hides the picture and Notes, and keeps everything that can be edited', () => {
       renderCard({}, best, {}, true, true)
 
-      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('Small')
+      expect(screen.queryByRole('img')).toBeNull()
+      expect(screen.queryByRole('textbox', { name: 'Notes' })).toBeNull()
+      for (const name of ['Name', 'Diameter', 'Quantity']) {
+        expect(screen.getByRole('textbox', { name: new RegExp(name) })).toBeTruthy()
+      }
       expect(screen.getByRole('textbox', { name: /Price/ })).toBeTruthy()
+      expect(screen.getByRole('combobox', { name: 'Shape' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Add pizza' })).toBeTruthy()
+    })
+
+    it('keeps the result and the rank', () => {
+      renderCard({}, best, {}, true, true)
+
       expect(screen.getByText(/\/ in²/)).toBeTruthy()
       expect(screen.getByText('Best value')).toBeTruthy()
       expect(screen.getByTitle('Rank 1, best value')).toBeTruthy()
-      expect(screen.getByText('10 in round')).toBeTruthy()
     })
 
-    it('hides the picture, the pizza fields and Notes', () => {
-      renderCard({}, best, {}, true, true)
+    it('still changes the shape and the size', async () => {
+      const { onPizzaChange } = renderCard({}, null, {}, true, true)
 
-      expect(screen.queryByRole('combobox', { name: 'Shape' })).toBeNull()
-      expect(screen.queryByRole('textbox', { name: 'Diameter' })).toBeNull()
-      expect(screen.queryByRole('img')).toBeNull()
-      expect(screen.queryByRole('textbox', { name: 'Notes' })).toBeNull()
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Shape' }), 'rectangular')
+
+      expect(onPizzaChange).toHaveBeenCalledWith(1, { shape: 'rectangular' })
     })
 
-    it('says that an offer has several pizzas', () => {
+    it('still moves between the pizzas of an offer', async () => {
       renderCard({}, null, { pizzas: [pizza, { ...pizza, id: 2 }] }, true, true)
 
-      expect(screen.getByText('2 pizzas')).toBeTruthy()
-    })
+      await userEvent.click(screen.getByRole('button', { name: 'Next pizza' }))
 
-    it('still renames and removes the offer', async () => {
-      const { onChange, onRemove } = renderCard({}, null, {}, true, true)
-
-      await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), '!')
-      await userEvent.click(screen.getByRole('button', { name: 'Remove offer' }))
-
-      expect(onChange).toHaveBeenCalledWith({ name: 'Small!' })
-      expect(onRemove).toHaveBeenCalled()
+      expect(screen.getByText('Pizza 2 of 2')).toBeTruthy()
     })
   })
 

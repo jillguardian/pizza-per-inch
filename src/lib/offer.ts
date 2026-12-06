@@ -79,15 +79,3 @@ export function isBundle(offer: Offer): boolean {
 export function createOffer(id: number): Offer {
   return { id, name: `Offer ${id}`, notes: '', price: 12, pizzas: [createPizza(1)] }
 }
-
-// One line saying what the offer is, for a card that hides its pizza: the size of a single pizza,
-// or how many pizzas there are.
-export function summarizeOffer(offer: Offer): string {
-  if (offer.pizzas.length > 1) return `${offer.pizzas.length} pizzas`
-  const [pizza] = offer.pizzas
-  const size =
-    pizza.shape === 'round'
-      ? `${pizza.diameter} ${pizza.unit} round`
-      : `${pizza.width} × ${pizza.length} ${pizza.unit}`
-  return pizza.quantity > 1 ? `${pizza.quantity} × ${size}` : size
-}

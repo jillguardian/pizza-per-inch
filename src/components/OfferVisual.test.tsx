@@ -18,6 +18,7 @@ function renderVisual(pizza: Pizza, index = 0, count = 1): { onSelect: Mock } {
       index={index}
       count={count}
       onSelect={onSelect}
+      compact={false}
     />,
   )
   return { onSelect }
@@ -42,6 +43,7 @@ describe('OfferVisual', () => {
         index={0}
         count={1}
         onSelect={vi.fn()}
+        compact={false}
       />,
     )
     const large = width('16 in pizza')
@@ -95,6 +97,7 @@ describe('OfferVisual', () => {
           index={index}
           count={count}
           onSelect={setIndex}
+          compact={false}
         />
       )
     }
@@ -113,6 +116,39 @@ describe('OfferVisual', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Previous pizza' }))
 
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next pizza' }))
+    })
+  })
+
+  describe('when compact', () => {
+    it('leaves out the picture but keeps the arrows of an offer with several pizzas', () => {
+      renderWithMantine(
+        <OfferVisual
+          pizza={createPizza(1, 12)}
+          maxSizeInches={16}
+          index={0}
+          count={2}
+          onSelect={vi.fn()}
+          compact
+        />,
+      )
+
+      expect(screen.queryByRole('img')).toBeNull()
+      expect(screen.getByRole('button', { name: 'Next pizza' })).toBeTruthy()
+    })
+
+    it('shows nothing for a single pizza, which has no arrows', () => {
+      const { container } = renderWithMantine(
+        <OfferVisual
+          pizza={createPizza(1, 12)}
+          maxSizeInches={16}
+          index={0}
+          count={1}
+          onSelect={vi.fn()}
+          compact
+        />,
+      )
+
+      expect(container.querySelector('.offer-visual')).toBeNull()
     })
   })
 })

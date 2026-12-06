@@ -3,6 +3,10 @@
   height: 158px;
 }
 
+.offer-visual.compact {
+  height: 32px;
+}
+
 .picture {
   display: flex;
   align-items: center;
