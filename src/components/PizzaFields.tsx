@@ -67,14 +67,12 @@ export function PizzaFields({
           <Text size="sm" fw={500} mb={4}>
             {count > 1 ? `Pizza ${index + 1} of ${count}` : `Pizza ${index + 1}`}
           </Text>
-          {!compact && (
-            <Text size="xs" c="dimmed" mb={6}>
-              Just one pizza → nothing to do
-              <br />
-              Same pizza, several of them → Quantity
-              <br />A different pizza in the deal → Add
-            </Text>
-          )}
+          <Text size="xs" c="dimmed" mb={6}>
+            Just one pizza → nothing to do
+            <br />
+            Same pizza, several of them → Quantity
+            <br />A different pizza in the deal → Add
+          </Text>
           {/* A card that shows no picture has no arrows beside it, so they join Add and Remove. */}
           <Button.Group className="pizza-actions">
             {arrows && arrow('previous', { inGroup: true })}
