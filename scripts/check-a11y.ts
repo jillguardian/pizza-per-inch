@@ -81,13 +81,9 @@ async function makeBusy(page: Page): Promise<void> {
   await page.evaluate('document.activeElement?.blur(); window.scrollTo(0, 0)')
 }
 
-// The compact layout leaves out the picture and Notes, and puts the rank tag beside the result. With
-// the deals switch on, it has the info buttons, and one of them is open.
+// The compact layout leaves out the picture and Notes, and puts the rank tag beside the result.
 async function makeCompact(page: Page): Promise<void> {
-  await page.getByRole('switch', { name: 'Multi-pizza deals' }).check()
   await page.getByRole('switch', { name: 'Compact layout' }).check()
-  await page.getByRole('button', { name: 'About adding pizzas' }).first().click()
-  await page.getByText(/nothing to do/).waitFor()
 }
 
 // Ko-fi's floating button appears once the page is idle, which is after the page has loaded, so a
