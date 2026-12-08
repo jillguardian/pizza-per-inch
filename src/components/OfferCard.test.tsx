@@ -73,11 +73,22 @@ describe('OfferCard', () => {
       expect(screen.getByRole('button', { name: 'Add pizza' })).toBeTruthy()
     })
 
-    it('leaves out the hint about when to use Quantity and Add', () => {
+    it('moves the hints behind info buttons', async () => {
       renderCard({}, null, {}, true, true)
 
       expect(screen.queryByText(/nothing to do/)).toBeNull()
-      expect(screen.getByRole('button', { name: 'Add pizza' })).toBeTruthy()
+      expect(screen.queryByText('What you pay for the whole offer.')).toBeNull()
+
+      await userEvent.click(screen.getByRole('button', { name: 'About adding pizzas' }))
+      expect(await screen.findByText(/nothing to do/)).toBeTruthy()
+      await userEvent.click(screen.getByRole('button', { name: 'About the price' }))
+      expect(await screen.findByText('What you pay for the whole offer.')).toBeTruthy()
+    })
+
+    it('has no info buttons while bundles are off, because there is no hint', () => {
+      renderCard({}, null, {}, false, true)
+
+      expect(screen.queryByRole('button', { name: /^About/ })).toBeNull()
     })
 
     it('keeps the result and the rank', () => {
@@ -124,8 +135,10 @@ describe('OfferCard', () => {
     expect(screen.getByRole('combobox', { name: 'Shape' })).toBeTruthy()
   })
 
-  it('shows the bundle controls when bundles are on', () => {
+  it('shows the bundle controls and their hints when bundles are on', () => {
     renderCard()
+    expect(screen.getByText(/nothing to do/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^About/ })).toBeNull()
 
     expect(screen.getByRole('button', { name: 'Add pizza' })).toBeTruthy()
     expect(screen.getByRole('textbox', { name: 'Quantity' })).toBeTruthy()

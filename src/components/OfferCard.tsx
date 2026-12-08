@@ -17,6 +17,7 @@ import { percentAboveBestFigure, pricePerAreaFigure } from '../lib/format'
 import { missingToCompare } from '../lib/validation'
 import { FigureText } from './FigureText'
 import { offerNameId } from './focusIds'
+import { HelpTip } from './HelpTip'
 import { OfferVisual } from './OfferVisual'
 import { PizzaFields } from './PizzaFields'
 import { PositiveNumberInput } from './PositiveNumberInput'
@@ -38,6 +39,8 @@ interface OfferCardProps {
   onRemovePizza: (pizzaId: number) => void
   onRemove: () => void
 }
+
+const PRICE_HELP = 'What you pay for the whole offer.'
 
 // Large enough for currencies with big numbers (a pizza costs hundreds of thousands of dong or
 // rupiah), and short enough to stay readable in the field.
@@ -127,7 +130,12 @@ export function OfferCard({
           </Group>
           <PositiveNumberInput
             label={`Price (${currency})`}
-            description={showBundles ? 'What you pay for the whole offer.' : undefined}
+            description={showBundles && !compact ? PRICE_HELP : undefined}
+            rightSection={
+              showBundles && compact ? (
+                <HelpTip label="About the price">{PRICE_HELP}</HelpTip>
+              ) : undefined
+            }
             noun="price"
             current={offer.price}
             max={MAX_PRICE}

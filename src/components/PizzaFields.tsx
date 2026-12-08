@@ -2,6 +2,7 @@ import { Button, Group, NativeSelect, Stack, Text } from '@mantine/core'
 import { useRef, type ReactElement } from 'react'
 import type { Pizza, PizzaShape, SizeUnit } from '../lib/pizza'
 import { CloseIcon } from './CloseIcon'
+import { HelpTip } from './HelpTip'
 import { PlusIcon } from './PlusIcon'
 import { PositiveNumberInput } from './PositiveNumberInput'
 import { QuantityInput } from './QuantityInput'
@@ -18,6 +19,15 @@ interface PizzaFieldsProps {
   onAdd: () => void
   onRemove: () => void
 }
+
+const BUNDLE_HELP = (
+  <>
+    Just one pizza → nothing to do
+    <br />
+    Same pizza, several of them → Quantity
+    <br />A different pizza in the deal → Add
+  </>
+)
 
 const SIZE_UNIT_OPTIONS = ['in', 'cm']
 const SHAPE_OPTIONS = [
@@ -64,18 +74,17 @@ export function PizzaFields({
     >
       {showBundles && (
         <div>
-          <Text size="sm" fw={500} mb={4}>
-            {count > 1 ? `Pizza ${index + 1} of ${count}` : `Pizza ${index + 1}`}
-          </Text>
+          <Group gap={4} mb={4} wrap="nowrap">
+            <Text size="sm" fw={500}>
+              {count > 1 ? `Pizza ${index + 1} of ${count}` : `Pizza ${index + 1}`}
+            </Text>
+            {compact && <HelpTip label="About adding pizzas">{BUNDLE_HELP}</HelpTip>}
+          </Group>
           {!compact && (
             <Text size="xs" c="dimmed" mb={6}>
-              Just one pizza → nothing to do
-              <br />
-              Same pizza, several of them → Quantity
-              <br />A different pizza in the deal → Add
+              {BUNDLE_HELP}
             </Text>
           )}
-          {/* A card that shows no picture has no arrows beside it, so they join Add and Remove. */}
           <Button.Group className="pizza-actions">
             {arrows && arrow('previous', { inGroup: true })}
             <Button
