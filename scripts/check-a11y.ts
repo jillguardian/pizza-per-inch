@@ -6,7 +6,7 @@ import { preview } from 'vite'
 
 // Runs axe in real Chrome against the production build, at three widths, in light and dark mode,
 // with the example offers, with a busy page (bundle controls on, four ranked offers, sorted) and
-// with a price and a diameter left empty (the error messages) and with compact layout.
+// with a price and a diameter left empty (the error messages), and with compact layout.
 // Real Chrome is used because color contrast cannot be measured in jsdom. Fails on any violation,
 // on an error thrown by the page, and on a run that could not finish. Prints axe's "incomplete"
 // results as notes, because those need a human look. One more run asks Chrome for reduced motion
