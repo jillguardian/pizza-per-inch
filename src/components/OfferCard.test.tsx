@@ -112,6 +112,18 @@ describe('OfferCard', () => {
 
       expect(screen.getByText('Pizza 2 of 2')).toBeTruthy()
     })
+
+    it('hands keyboard focus to the other arrow when one reaches the end', async () => {
+      renderCard({}, null, { pizzas: [pizza, { ...pizza, id: 2 }] }, true, true)
+      const next = screen.getByRole('button', { name: 'Next pizza' })
+      next.focus()
+
+      await userEvent.keyboard('{Enter}')
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Previous pizza' }))
+
+      await userEvent.keyboard('{Enter}')
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next pizza' }))
+    })
   })
 
   it('hides the bundle controls when bundles are off', () => {
