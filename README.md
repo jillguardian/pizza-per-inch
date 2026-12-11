@@ -9,6 +9,7 @@ Compare pizza prices by cost per square inch (or cm²). Enter each pizza's diame
 - Round pizzas with name, diameter, price, and notes
 - One currency per comparison, with a size unit (inches or cm) per pizza
 - Best-value highlight
+- Compact layout, to see more offers at once
 - Remembers your comparison in this browser. It stays on your device: nothing is sent anywhere.
 - Share a comparison with a link. The offers travel inside the link, and nothing is stored on a server.
 - A "Leave a tip" button on Ko-fi. Its script loads from Ko-fi once the page is idle.

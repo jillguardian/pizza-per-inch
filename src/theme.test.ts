@@ -91,7 +91,7 @@ const RAW_COLOR_PATTERNS = [
 ]
 const ALLOWED_IN: Record<string, string[]> = {
   './components/OfferCard.tsx': ['color="red"'],
-  './components/OfferVisual.tsx': ['color="gray"'],
+  './components/usePizzaArrows.tsx': ['color="gray"'],
 }
 
 function rawColorsIn(source: string): string[] {

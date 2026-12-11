@@ -32,6 +32,7 @@ function renderCard(
   rank: OfferRank | null = null,
   offerOverrides: Partial<Offer> = {},
   showBundles = true,
+  compact = false,
 ): CardHandlers {
   const handlers = {
     onChange: vi.fn(),
@@ -48,6 +49,7 @@ function renderCard(
       rank={rank}
       maxSizeInches={16}
       showBundles={showBundles}
+      compact={compact}
       {...handlers}
     />,
   )
@@ -55,6 +57,75 @@ function renderCard(
 }
 
 describe('OfferCard', () => {
+  describe('when compact', () => {
+    const best: OfferRank = { rank: 1, percentAboveBest: 0 }
+
+    it('hides the picture and Notes, and keeps everything that can be edited', () => {
+      renderCard({}, best, {}, true, true)
+
+      expect(screen.queryByRole('img')).toBeNull()
+      expect(screen.queryByRole('textbox', { name: 'Notes' })).toBeNull()
+      for (const name of ['Name', 'Diameter', 'Quantity']) {
+        expect(screen.getByRole('textbox', { name: new RegExp(name) })).toBeTruthy()
+      }
+      expect(screen.getByRole('textbox', { name: /Price/ })).toBeTruthy()
+      expect(screen.getByRole('combobox', { name: 'Shape' })).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Add pizza' })).toBeTruthy()
+    })
+
+    it('keeps the help texts about the price and about Quantity and Add', () => {
+      renderCard({}, null, {}, true, true)
+
+      expect(screen.getByText('What you pay for the whole offer.')).toBeTruthy()
+      expect(screen.getByText(/nothing to do/)).toBeTruthy()
+    })
+
+    it('keeps the result and the rank', () => {
+      renderCard({}, best, {}, true, true)
+
+      expect(screen.getByText(/\/ in²/)).toBeTruthy()
+      expect(screen.getByText('Best value')).toBeTruthy()
+      expect(screen.getByTitle('Rank 1, best value')).toBeTruthy()
+    })
+
+    it('still changes the shape and the size', async () => {
+      const { onPizzaChange } = renderCard({}, null, {}, true, true)
+
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Shape' }), 'rectangular')
+
+      expect(onPizzaChange).toHaveBeenCalledWith(1, { shape: 'rectangular' })
+    })
+
+    it('joins the arrows to Add and Remove in one group of buttons', () => {
+      renderCard({}, null, { pizzas: [pizza, { ...pizza, id: 2 }] }, true, true)
+
+      const group = screen.getByRole('button', { name: 'Add pizza' }).parentElement
+      expect(group?.contains(screen.getByRole('button', { name: 'Previous pizza' }))).toBe(true)
+      expect(group?.contains(screen.getByRole('button', { name: 'Remove pizza' }))).toBe(true)
+      expect(group?.contains(screen.getByRole('button', { name: 'Next pizza' }))).toBe(true)
+    })
+
+    it('still moves between the pizzas of an offer', async () => {
+      renderCard({}, null, { pizzas: [pizza, { ...pizza, id: 2 }] }, true, true)
+
+      await userEvent.click(screen.getByRole('button', { name: 'Next pizza' }))
+
+      expect(screen.getByText('Pizza 2 of 2')).toBeTruthy()
+    })
+
+    it('hands keyboard focus to the other arrow when one reaches the end', async () => {
+      renderCard({}, null, { pizzas: [pizza, { ...pizza, id: 2 }] }, true, true)
+      const next = screen.getByRole('button', { name: 'Next pizza' })
+      next.focus()
+
+      await userEvent.keyboard('{Enter}')
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Previous pizza' }))
+
+      await userEvent.keyboard('{Enter}')
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next pizza' }))
+    })
+  })
+
   it('hides the bundle controls when bundles are off', () => {
     renderCard({}, null, {}, false)
 
@@ -278,6 +349,7 @@ describe('OfferCard', () => {
       rank: null,
       maxSizeInches: 16,
       showBundles: true,
+      compact: false,
       onChange: vi.fn(),
       onPizzaChange: vi.fn(),
       onAddPizza: vi.fn(),
@@ -367,6 +439,7 @@ describe('OfferCard with several pizzas', () => {
         rank={null}
         maxSizeInches={16}
         showBundles
+        compact={false}
         {...handlers}
       />,
     )

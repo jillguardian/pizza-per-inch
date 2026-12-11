@@ -5,12 +5,15 @@ import { CloseIcon } from './CloseIcon'
 import { PlusIcon } from './PlusIcon'
 import { PositiveNumberInput } from './PositiveNumberInput'
 import { QuantityInput } from './QuantityInput'
+import { usePizzaArrows } from './usePizzaArrows'
 
 interface PizzaFieldsProps {
   pizza: Pizza
   index: number
   count: number
   showBundles: boolean
+  compact: boolean
+  onSelect: (index: number) => void
   onChange: (changes: Partial<Pizza>) => void
   onAdd: () => void
   onRemove: () => void
@@ -34,11 +37,15 @@ export function PizzaFields({
   index,
   count,
   showBundles,
+  compact,
+  onSelect,
   onChange,
   onAdd,
   onRemove,
 }: Readonly<PizzaFieldsProps>): ReactElement {
   const addButton = useRef<HTMLButtonElement>(null)
+  const arrow = usePizzaArrows(index, count, onSelect)
+  const arrows = compact && count > 1
 
   // Remove is disabled once one pizza is left, and a disabled button cannot keep focus.
   const removeLeavesOnePizza = count === 2
@@ -66,7 +73,9 @@ export function PizzaFields({
             Same pizza, several of them → Quantity
             <br />A different pizza in the deal → Add
           </Text>
+          {/* A card that shows no picture has no arrows beside it, so they join Add and Remove. */}
           <Button.Group className="pizza-actions">
+            {arrows && arrow('previous', { inGroup: true })}
             <Button
               ref={addButton}
               variant="default"
@@ -89,6 +98,7 @@ export function PizzaFields({
             >
               Remove
             </Button>
+            {arrows && arrow('next', { inGroup: true })}
           </Button.Group>
         </div>
       )}

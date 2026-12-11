@@ -31,6 +31,7 @@ interface OfferCardProps {
   rank: OfferRank | null
   maxSizeInches: number
   showBundles: boolean
+  compact: boolean
   onChange: (changes: Partial<Pick<Offer, 'name' | 'notes' | 'price'>>) => void
   onPizzaChange: (pizzaId: number, changes: Partial<Pizza>) => void
   onAddPizza: () => void
@@ -49,6 +50,7 @@ export function OfferCard({
   rank,
   maxSizeInches,
   showBundles,
+  compact,
   onChange,
   onPizzaChange,
   onAddPizza,
@@ -75,10 +77,23 @@ export function OfferCard({
       index={index}
       count={offer.pizzas.length}
       showBundles={showBundles}
+      compact={compact}
+      onSelect={setSelectedIndex}
       onChange={(changes) => onPizzaChange(pizza.id, changes)}
       onAdd={handleAddPizza}
       onRemove={() => onRemovePizza(pizza.id)}
     />
+  )
+
+  const rankBadge = rank && (
+    <Badge
+      size={compact ? 'md' : 'lg'}
+      color={rankColor(rank.rank)}
+      title={isBest ? `Rank ${rank.rank}, best value` : `Rank ${rank.rank}`}
+      className={compact ? undefined : 'rank'}
+    >
+      <VisuallyHidden>Rank </VisuallyHidden>#{rank.rank}
+    </Badge>
   )
 
   return (
@@ -139,54 +154,54 @@ export function OfferCard({
               </Text>
             )}
             {rank && (
-              <Text
-                size="sm"
-                fw={isBest ? 700 : 400}
-                c={isBest ? 'var(--app-color-best-value)' : 'dimmed'}
-              >
-                {isBest ? (
-                  'Best value'
-                ) : (
-                  <>
-                    <FigureText figure={percentAboveBestFigure(rank.percentAboveBest)} />
-                    {' vs best'}
-                  </>
-                )}
-              </Text>
+              <Group gap="xs" wrap="nowrap">
+                {compact && rankBadge}
+                <Text
+                  size="sm"
+                  fw={isBest ? 700 : 400}
+                  c={isBest ? 'var(--app-color-best-value)' : 'dimmed'}
+                >
+                  {isBest ? (
+                    'Best value'
+                  ) : (
+                    <>
+                      <FigureText figure={percentAboveBestFigure(rank.percentAboveBest)} />
+                      {' vs best'}
+                    </>
+                  )}
+                </Text>
+              </Group>
             )}
           </Group>
         </Stack>
-        <Paper withBorder radius="md" p="sm" className="pizza-box">
-          <Stack gap="md">
-            <div className="visual-frame">
-              {rank && (
-                <Badge
-                  size="lg"
-                  color={rankColor(rank.rank)}
-                  title={isBest ? `Rank ${rank.rank}, best value` : `Rank ${rank.rank}`}
-                  className="rank"
-                >
-                  <VisuallyHidden>Rank </VisuallyHidden>#{rank.rank}
-                </Badge>
-              )}
-              <OfferVisual
-                pizza={pizza}
-                maxSizeInches={maxSizeInches}
-                index={index}
-                count={offer.pizzas.length}
-                onSelect={setSelectedIndex}
-              />
-            </div>
-            {fields}
-          </Stack>
-        </Paper>
-        <Textarea
-          label="Notes"
-          rows={2}
-          resize="none"
-          value={offer.notes}
-          onChange={(event) => onChange({ notes: event.currentTarget.value })}
-        />
+        {compact ? (
+          fields
+        ) : (
+          <Paper withBorder radius="md" p="sm" className="pizza-box">
+            <Stack gap="md">
+              <div className="visual-frame">
+                {rankBadge}
+                <OfferVisual
+                  pizza={pizza}
+                  maxSizeInches={maxSizeInches}
+                  index={index}
+                  count={offer.pizzas.length}
+                  onSelect={setSelectedIndex}
+                />
+              </div>
+              {fields}
+            </Stack>
+          </Paper>
+        )}
+        {!compact && (
+          <Textarea
+            label="Notes"
+            rows={2}
+            resize="none"
+            value={offer.notes}
+            onChange={(event) => onChange({ notes: event.currentTarget.value })}
+          />
+        )}
       </Stack>
     </Card>
   )
