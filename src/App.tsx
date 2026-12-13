@@ -57,6 +57,8 @@ export default function App(): ReactElement {
   } = useOffers(saved?.offers)
   const [currency, setCurrency] = useState(saved?.currency ?? DEFAULT_CURRENCY)
   const [priceUnit, setPriceUnit] = useState<SizeUnit>(saved?.priceUnit ?? 'in')
+  // Not saved or shared: the cards start in full on every visit.
+  const [compact, setCompact] = useState(false)
   const [bundlesChosen, setBundlesChosen] = useState(saved?.bundlesChosen ?? false)
 
   useEffect(() => {
@@ -182,6 +184,8 @@ export default function App(): ReactElement {
           shareLink={link}
           announce={announce}
           onBundlesChange={setBundlesChosen}
+          compact={compact}
+          onCompactChange={setCompact}
         />
 
         <div className="offers">
@@ -199,6 +203,7 @@ export default function App(): ReactElement {
               rank={ranks.get(offer.id) ?? null}
               maxSizeInches={maxSizeInches}
               showBundles={showBundles}
+              compact={compact}
               onChange={(changes) => updateOffer(offer.id, changes)}
               onPizzaChange={(pizzaId, changes) => updatePizza(offer.id, pizzaId, changes)}
               onAddPizza={() => handleAddPizza(offer)}

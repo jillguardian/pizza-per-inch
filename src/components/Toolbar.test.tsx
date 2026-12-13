@@ -13,6 +13,7 @@ interface ToolbarHandlers {
   onClear: Mock
   announce: Mock
   onBundlesChange: Mock
+  onCompactChange: Mock
 }
 
 const LINK = 'https://example.test/pizza-per-inch/#share=abc'
@@ -26,6 +27,7 @@ function renderToolbar(overrides: Partial<Parameters<typeof Toolbar>[0]> = {}): 
     onClear: vi.fn(),
     announce: vi.fn(),
     onBundlesChange: vi.fn(),
+    onCompactChange: vi.fn(),
   }
   renderWithMantine(
     <Toolbar
@@ -34,6 +36,7 @@ function renderToolbar(overrides: Partial<Parameters<typeof Toolbar>[0]> = {}): 
       priceUnit="in"
       showBundles={false}
       bundlesLocked={false}
+      compact={false}
       offerCount={2}
       {...handlers}
       {...overrides}
@@ -118,6 +121,16 @@ describe('Toolbar', () => {
     )
   })
 
+  it('has a switch for compact layout, off to begin with, that reports being turned on', async () => {
+    const { onCompactChange } = renderToolbar()
+    const compact = screen.getByRole<HTMLInputElement>('switch', { name: 'Compact layout' })
+    expect(compact.checked).toBe(false)
+
+    await userEvent.click(compact)
+
+    expect(onCompactChange).toHaveBeenCalledWith(true)
+  })
+
   it('reports turning bundles on', async () => {
     const { onBundlesChange } = renderToolbar()
     await userEvent.click(screen.getByRole('switch', { name: 'Multi-pizza deals' }))
@@ -176,6 +189,7 @@ describe('Toolbar', () => {
       screen.getByRole('button', { name: 'Clear' }),
       screen.getByRole('button', { name: 'Add offer' }),
       screen.getByRole('button', { name: 'Sort by value' }),
+      screen.getByRole('switch', { name: 'Compact layout' }),
       screen.getByRole('switch', { name: 'Multi-pizza deals' }),
     ]
 
@@ -224,6 +238,7 @@ describe('Toolbar', () => {
         screen.getByRole('button', { name: 'Sort by value' }),
         screen.getByRole('button', { name: 'Share' }),
         screen.getByRole('button', { name: 'Clear' }),
+        screen.getByRole('switch', { name: 'Compact layout' }),
         screen.getByRole('switch', { name: 'Multi-pizza deals' }),
       ]
       for (const control of order) {

@@ -98,6 +98,14 @@
   margin-top: 0.25rem;
 }
 
+/* The page's switches, one under the other, so adding "(in use)" to a label never changes how many
+   lines there are. */
+.toolbar-switches {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
 @media (min-width: 48em) {
   .toolbar-settings {
     grid-template-columns: 1fr 1fr auto;
@@ -113,6 +121,10 @@
     justify-self: end;
     align-self: center;
     margin-top: 0;
+  }
+
+  .toolbar-switches {
+    align-items: flex-end;
   }
 }
 
