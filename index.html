@@ -16,9 +16,47 @@
       } catch (error) {}
     </script>
     <title>Pizza per Inch | Compare pizza prices</title>
+    <meta name="description" content="%SITE_DESCRIPTION%" />
+    <link rel="canonical" href="%SITE_URL%" />
+    <!-- Link previews: Open Graph is read by most chats and social sites, and the Twitter card
+         tags by X. The address and the description are filled in at build time (scripts/site.ts). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Pizza per Inch" />
+    <meta property="og:title" content="Pizza per Inch | Compare pizza prices" />
+    <meta property="og:description" content="%SITE_DESCRIPTION%" />
+    <meta property="og:url" content="%SITE_URL%" />
+    <meta property="og:image" content="%SITE_URL%preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A pizza with pepperoni beside the words Pizza per Inch: compare pizza prices by area."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Pizza per Inch | Compare pizza prices" />
+    <meta name="twitter:description" content="%SITE_DESCRIPTION%" />
+    <meta name="twitter:image" content="%SITE_URL%preview.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Pizza per Inch",
+        "url": "%SITE_URL%",
+        "description": "%SITE_DESCRIPTION%",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Text for crawlers and for the moment before the script has run. React replaces it. -->
+    <div id="root">
+      <h1>Pizza per Inch</h1>
+      <p>Compare pizza prices and sizes to find the best deal.</p>
+      <p>Each card is one offer: a single pizza or a bundle, with one price.</p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

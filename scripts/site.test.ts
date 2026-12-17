@@ -1,0 +1,29 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { fillSitePlaceholders, SITE_DESCRIPTION, SITE_URL, sitemap } from './site'
+
+describe('site', () => {
+  it('fills in the address and the description wherever index.html asks for them', () => {
+    const html = fillSitePlaceholders(
+      '<link href="%SITE_URL%"><meta content="%SITE_DESCRIPTION%"><meta content="%SITE_URL%preview.png">',
+    )
+
+    expect(html).toBe(
+      `<link href="${SITE_URL}"><meta content="${SITE_DESCRIPTION}"><meta content="${SITE_URL}preview.png">`,
+    )
+  })
+
+  it('leaves no placeholder in the page that is built', () => {
+    const filled = fillSitePlaceholders(readFileSync('index.html', 'utf8'))
+
+    expect(filled).not.toMatch(/%SITE_[A-Z_]+%/)
+  })
+
+  it('serves the site from a full address under the base path', () => {
+    expect(SITE_URL).toMatch(/^https:\/\/.+\/pizza-per-inch\/$/)
+  })
+
+  it('lists the page in the sitemap, with the same address', () => {
+    expect(sitemap()).toContain(`<loc>${SITE_URL}</loc>`)
+  })
+})

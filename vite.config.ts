@@ -1,9 +1,10 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { sitePlugin } from './scripts/site.ts'
 
 export default defineConfig({
   base: '/pizza-per-inch/',
-  plugins: [react()],
+  plugins: [react(), sitePlugin()],
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
