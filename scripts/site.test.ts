@@ -19,6 +19,19 @@ describe('site', () => {
     expect(filled).not.toMatch(/%SITE_[A-Z_]+%/)
   })
 
+  it('keeps the structured data valid JSON once the description is in it', () => {
+    const filled = fillSitePlaceholders(readFileSync('index.html', 'utf8'))
+    const block = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(filled)
+
+    const data = JSON.parse(block?.[1] ?? '')
+
+    expect(data).toMatchObject({
+      '@type': 'WebApplication',
+      url: SITE_URL,
+      description: SITE_DESCRIPTION,
+    })
+  })
+
   it('is a full https address that ends in a slash, so the preview image can be joined to it', () => {
     expect(SITE_URL).toMatch(/^https:\/\/[^/]+(\/.*)?\/$/)
   })
