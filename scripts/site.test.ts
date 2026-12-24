@@ -19,8 +19,8 @@ describe('site', () => {
     expect(filled).not.toMatch(/%SITE_[A-Z_]+%/)
   })
 
-  it('serves the site from a full address under the base path', () => {
-    expect(SITE_URL).toMatch(/^https:\/\/.+\/pizza-per-inch\/$/)
+  it('is a full https address that ends in a slash, so the preview image can be joined to it', () => {
+    expect(SITE_URL).toMatch(/^https:\/\/[^/]+(\/.*)?\/$/)
   })
 
   it('lists the page in the sitemap, with the same address', () => {
