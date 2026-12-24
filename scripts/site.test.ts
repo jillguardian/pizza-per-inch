@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
-import { fillSitePlaceholders, SITE_DESCRIPTION, SITE_URL, sitemap } from './site'
+import type { Plugin } from 'vite'
+import { describe, expect, it, vi } from 'vitest'
+import { fillSitePlaceholders, SITE_DESCRIPTION, SITE_URL, sitemap, sitePlugin } from './site'
+
+const filledPage = (): string => fillSitePlaceholders(readFileSync('index.html', 'utf8'))
 
 describe('site', () => {
   it('fills in the address and the description wherever index.html asks for them', () => {
@@ -14,14 +17,11 @@ describe('site', () => {
   })
 
   it('leaves no placeholder in the page that is built', () => {
-    const filled = fillSitePlaceholders(readFileSync('index.html', 'utf8'))
-
-    expect(filled).not.toMatch(/%SITE_[A-Z_]+%/)
+    expect(filledPage()).not.toMatch(/%SITE_[A-Z_]+%/)
   })
 
   it('keeps the structured data valid JSON once the description is in it', () => {
-    const filled = fillSitePlaceholders(readFileSync('index.html', 'utf8'))
-    const block = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(filled)
+    const block = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(filledPage())
 
     const data = JSON.parse(block?.[1] ?? '')
 
@@ -38,5 +38,28 @@ describe('site', () => {
 
   it('lists the page in the sitemap, with the same address', () => {
     expect(sitemap()).toContain(`<loc>${SITE_URL}</loc>`)
+  })
+
+  describe('as a Vite plugin', () => {
+    const plugin = sitePlugin() as Required<Pick<Plugin, 'transformIndexHtml' | 'generateBundle'>>
+
+    it('fills the placeholders in the page', () => {
+      const transform = plugin.transformIndexHtml as (html: string) => string
+
+      expect(transform('<link href="%SITE_URL%">')).toBe(`<link href="${SITE_URL}">`)
+    })
+
+    it('adds sitemap.xml to the files that are built', () => {
+      const emitFile = vi.fn()
+      const generate = plugin.generateBundle as (this: { emitFile: typeof emitFile }) => void
+
+      generate.call({ emitFile })
+
+      expect(emitFile).toHaveBeenCalledWith({
+        type: 'asset',
+        fileName: 'sitemap.xml',
+        source: sitemap(),
+      })
+    })
   })
 })
