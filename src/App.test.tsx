@@ -23,26 +23,53 @@ describe('App', () => {
     expect(heading.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
   })
 
-  it('starts with two offers to compare', () => {
+  it('starts with three offers to compare: a small, a medium and a large', () => {
     renderWithMantine(<App />)
-    expect(screen.getAllByLabelText('Name')).toHaveLength(2)
+
+    const names = screen.getAllByLabelText<HTMLInputElement>('Name').map((input) => input.value)
+
+    expect(names).toEqual(['Small', 'Medium', 'Large'])
+  })
+
+  describe('on a first visit', () => {
+    afterEach(() => vi.unstubAllEnvs())
+
+    // The prices of the examples follow the currency, which follows where the device is.
+    it.each([
+      ['America/New_York', 'USD', ['9', '12', '18']],
+      ['Europe/Berlin', 'EUR', ['8', '11', '16']],
+      ['Asia/Tokyo', 'JPY', ['1100', '1500', '2200']],
+      ['Asia/Manila', 'PHP', ['450', '600', '950']],
+    ])('in %s, starts in %s with prices to suit it', (timeZone, code, prices) => {
+      vi.stubEnv('TZ', timeZone)
+      renderWithMantine(<App />)
+
+      expect((screen.getByRole('combobox', { name: 'Currency' }) as HTMLSelectElement).value).toBe(
+        code,
+      )
+      const shown = screen
+        .getAllByLabelText<HTMLInputElement>(`Price (${code})`)
+        .map((input) => input.value.replaceAll(',', ''))
+      expect(shown).toEqual(prices)
+    })
   })
 
   it('adds and removes offers', async () => {
     renderWithMantine(<App />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Add offer' }))
-    expect(screen.getAllByLabelText('Name')).toHaveLength(3)
+    expect(screen.getAllByLabelText('Name')).toHaveLength(4)
 
     await userEvent.click(screen.getAllByRole('button', { name: 'Remove offer' })[0])
-    expect(screen.getAllByLabelText('Name')).toHaveLength(2)
+    expect(screen.getAllByLabelText('Name')).toHaveLength(3)
   })
 
   it('says what to do when the last offer is removed', async () => {
     renderWithMantine(<App />)
 
-    await userEvent.click(screen.getAllByRole('button', { name: 'Remove offer' })[0])
-    await userEvent.click(screen.getAllByRole('button', { name: 'Remove offer' })[0])
+    for (let i = 0; i < 3; i++) {
+      await userEvent.click(screen.getAllByRole('button', { name: 'Remove offer' })[0])
+    }
 
     expect(screen.queryAllByLabelText('Name')).toHaveLength(0)
     expect(screen.getByText('No offers yet. Add an offer to compare prices.')).toBeTruthy()
@@ -53,7 +80,7 @@ describe('App', () => {
 
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'EUR')
 
-    expect(screen.getAllByLabelText('Price (EUR)')).toHaveLength(2)
+    expect(screen.getAllByLabelText('Price (EUR)')).toHaveLength(3)
   })
 
   it('shows prices in the chosen area unit', async () => {
@@ -61,7 +88,7 @@ describe('App', () => {
 
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Show price per' }), 'cm')
 
-    expect(screen.getAllByText(/ \/ cm²$/)).toHaveLength(2)
+    expect(screen.getAllByText(/ \/ cm²$/)).toHaveLength(3)
   })
 
   it('compacts every card, and still lets the size be changed', async () => {
@@ -78,7 +105,7 @@ describe('App', () => {
     expect(screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Diameter' })[0].value).toBe(
       '14',
     )
-    expect(screen.getAllByRole('textbox', { name: 'Notes' })).toHaveLength(2)
+    expect(screen.getAllByRole('textbox', { name: 'Notes' })).toHaveLength(3)
   })
 
   it('starts with full cards on every visit, because compact is not remembered', async () => {
@@ -91,7 +118,7 @@ describe('App', () => {
     expect(screen.getByRole<HTMLInputElement>('switch', { name: 'Compact layout' }).checked).toBe(
       false,
     )
-    expect(screen.getAllByRole('textbox', { name: 'Diameter' })).toHaveLength(2)
+    expect(screen.getAllByRole('textbox', { name: 'Diameter' })).toHaveLength(3)
   })
 
   it('adds a pizza to an offer and selects it', async () => {
@@ -126,7 +153,7 @@ describe('App', () => {
 
     await userEvent.click(screen.getByRole('switch', { name: 'Multi-pizza deals' }))
 
-    expect(screen.getAllByRole('button', { name: 'Add pizza' })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: 'Add pizza' })).toHaveLength(3)
   })
 
   it('keeps bundles on while an offer is a bundle', async () => {
@@ -145,11 +172,11 @@ describe('App', () => {
 
     it('puts the best value first when asked', async () => {
       renderWithMantine(<App />)
-      expect(names()).toEqual(['Small', 'Large'])
+      expect(names()).toEqual(['Small', 'Medium', 'Large'])
 
       await userEvent.click(screen.getByRole('button', { name: 'Sort by value' }))
 
-      expect(names()).toEqual(['Large', 'Small'])
+      expect(names()).toEqual(['Large', 'Medium', 'Small'])
     })
 
     it('does not reorder cards while the user is typing', async () => {
@@ -159,21 +186,21 @@ describe('App', () => {
       await userEvent.clear(smallPrice)
       await userEvent.type(smallPrice, '100')
 
-      expect(names()).toEqual(['Small', 'Large'])
+      expect(names()).toEqual(['Small', 'Medium', 'Large'])
     })
 
     it('sorts again by the latest prices on the next click', async () => {
       renderWithMantine(<App />)
       await userEvent.click(screen.getByRole('button', { name: 'Sort by value' }))
-      expect(names()).toEqual(['Large', 'Small'])
+      expect(names()).toEqual(['Large', 'Medium', 'Small'])
 
       const largePrice = screen.getAllByRole('textbox', { name: /Price/ })[0]
       await userEvent.clear(largePrice)
       await userEvent.type(largePrice, '100')
-      expect(names()).toEqual(['Large', 'Small'])
+      expect(names()).toEqual(['Large', 'Medium', 'Small'])
 
       await userEvent.click(screen.getByRole('button', { name: 'Sort by value' }))
-      expect(names()).toEqual(['Small', 'Large'])
+      expect(names()).toEqual(['Medium', 'Small', 'Large'])
     })
   })
 
@@ -221,21 +248,24 @@ describe('App', () => {
 
       await userEvent.click(screen.getAllByRole('button', { name: 'Remove offer' })[0])
 
-      expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }))
-      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('Large')
+      const [next] = screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Name' })
+      expect(document.activeElement).toBe(next)
+      expect(next.value).toBe('Medium')
     })
 
     it('moves to the name of the previous offer after removing the last offer', async () => {
       renderWithMantine(<App />)
 
-      await userEvent.click(screen.getAllByRole('button', { name: 'Remove offer' })[1])
+      await userEvent.click(screen.getAllByRole('button', { name: 'Remove offer' })[2])
 
-      expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }))
-      expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Name' }).value).toBe('Small')
+      const previous = screen.getAllByRole<HTMLInputElement>('textbox', { name: 'Name' })[1]
+      expect(document.activeElement).toBe(previous)
+      expect(previous.value).toBe('Medium')
     })
 
     it('moves to Add offer after removing the only offer', async () => {
       renderWithMantine(<App />)
+      await userEvent.click(screen.getAllByRole('button', { name: 'Remove offer' })[0])
       await userEvent.click(screen.getAllByRole('button', { name: 'Remove offer' })[0])
 
       await userEvent.click(screen.getByRole('button', { name: 'Remove offer' }))
@@ -255,23 +285,24 @@ describe('App', () => {
     it('announces an added offer', async () => {
       renderWithMantine(<App />)
       await userEvent.click(screen.getByRole('button', { name: 'Add offer' }))
-      expect(status()).toBe('Offer added. 3 offers.')
+      expect(status()).toBe('Offer added. 4 offers.')
     })
 
     it('announces a removed offer', async () => {
       renderWithMantine(<App />)
       await userEvent.click(screen.getAllByRole('button', { name: 'Remove offer' })[0])
-      expect(status()).toBe('Small removed. 1 offer left.')
+      expect(status()).toBe('Small removed. 2 offers left.')
     })
 
     it('announces the order after sorting', async () => {
       renderWithMantine(<App />)
       await userEvent.click(screen.getByRole('button', { name: 'Sort by value' }))
-      expect(status()).toBe('Sorted by value, best first: Large, Small.')
+      expect(status()).toBe('Sorted by value, best first: Large, Medium, Small.')
     })
 
     it('says when there is nothing to sort', async () => {
       renderWithMantine(<App />)
+      await userEvent.click(screen.getAllByRole('button', { name: 'Remove offer' })[0])
       await userEvent.click(screen.getAllByRole('button', { name: 'Remove offer' })[0])
 
       await userEvent.click(screen.getByRole('button', { name: 'Sort by value' }))
@@ -306,6 +337,9 @@ describe('App', () => {
 
   describe('remembering the comparison', () => {
     const KEY = 'pizza-per-inch:comparison'
+
+    // A test that spies on storage must not leave the spy behind when it fails.
+    afterEach(() => vi.restoreAllMocks())
     const savedText = JSON.stringify({
       version: 1,
       offers: [
@@ -371,8 +405,8 @@ describe('App', () => {
 
       renderWithMantine(<App />)
 
-      expect(screen.getAllByLabelText('Name')).toHaveLength(3)
-      expect(screen.getAllByLabelText('Price (GBP)')).toHaveLength(3)
+      expect(screen.getAllByLabelText('Name')).toHaveLength(4)
+      expect(screen.getAllByLabelText('Price (GBP)')).toHaveLength(4)
     })
 
     it('remembers an edited name', async () => {
@@ -393,11 +427,11 @@ describe('App', () => {
       await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'GBP')
       await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Show price per' }), 'cm')
       await userEvent.click(screen.getByRole('switch', { name: 'Multi-pizza deals' }))
-      expect(screen.getAllByLabelText('Name')).toHaveLength(3)
+      expect(screen.getAllByLabelText('Name')).toHaveLength(4)
       expect(screen.queryByText(/No offers yet/)).toBeNull()
 
       await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
-      const dialog = await screen.findByRole('dialog', { name: 'Clear all 3 offers?' })
+      const dialog = await screen.findByRole('dialog', { name: 'Clear all 4 offers?' })
       await userEvent.click(within(dialog).getByRole('button', { name: 'Clear' }))
 
       await waitFor(() => expect(screen.queryAllByLabelText('Name')).toHaveLength(0))
@@ -463,7 +497,7 @@ describe('App', () => {
       await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-      expect(screen.getAllByLabelText('Name')).toHaveLength(3)
+      expect(screen.getAllByLabelText('Name')).toHaveLength(4)
     })
 
     it('keeps the saved comparison when a number field is emptied or only partly typed', async () => {
@@ -485,7 +519,7 @@ describe('App', () => {
       localStorage.setItem(KEY, '{"version": 1, "offers": "oops"')
       renderWithMantine(<App />)
 
-      expect(screen.getAllByLabelText('Name')).toHaveLength(2)
+      expect(screen.getAllByLabelText('Name')).toHaveLength(3)
     })
 
     it('still works, with the examples, when storage is blocked', async () => {
@@ -497,10 +531,9 @@ describe('App', () => {
       })
       renderWithMantine(<App />)
 
-      expect(screen.getAllByLabelText('Name')).toHaveLength(2)
-      await userEvent.click(screen.getByRole('button', { name: 'Add offer' }))
       expect(screen.getAllByLabelText('Name')).toHaveLength(3)
-      vi.restoreAllMocks()
+      await userEvent.click(screen.getByRole('button', { name: 'Add offer' }))
+      expect(screen.getAllByLabelText('Name')).toHaveLength(4)
     })
   })
 
@@ -585,7 +618,7 @@ describe('App', () => {
 
     it('opens a link pasted into the address bar of the open page', async () => {
       renderWithMantine(<App />)
-      expect(names()).toEqual(['Small', 'Large'])
+      expect(names()).toEqual(['Small', 'Medium', 'Large'])
 
       visit(await shareLink(shared, window.location.href))
       window.dispatchEvent(new HashChangeEvent('hashchange'))

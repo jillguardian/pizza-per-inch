@@ -1,13 +1,13 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { INITIAL_OFFERS } from '../lib/offer'
+import { exampleOffers } from '../lib/examples'
 import { createPizza } from '../lib/pizza'
 import { useOffers } from './useOffers'
 
 describe('useOffers', () => {
   it('starts with the example offers', () => {
     const { result } = renderHook(() => useOffers())
-    expect(result.current.offers).toEqual(INITIAL_OFFERS)
+    expect(result.current.offers).toEqual(exampleOffers('USD'))
   })
 
   it('adds offers with unique ids', () => {
@@ -17,7 +17,7 @@ describe('useOffers', () => {
     act(() => result.current.addOffer())
 
     const ids = result.current.offers.map((o) => o.id)
-    expect(ids).toHaveLength(INITIAL_OFFERS.length + 2)
+    expect(ids).toHaveLength(exampleOffers('USD').length + 2)
     expect(new Set(ids).size).toBe(ids.length)
   })
 
@@ -40,7 +40,7 @@ describe('useOffers', () => {
     act(() => result.current.updateOffer(1, { name: 'Tiny', price: 5 }))
 
     expect(result.current.offers[0]).toMatchObject({ name: 'Tiny', price: 5 })
-    expect(result.current.offers[1]).toEqual(INITIAL_OFFERS[1])
+    expect(result.current.offers[1]).toEqual(exampleOffers('USD')[1])
   })
 
   it('updates only the chosen pizza of the chosen offer', () => {
@@ -49,8 +49,8 @@ describe('useOffers', () => {
     act(() => result.current.updatePizza(1, 1, { diameter: 8, unit: 'cm' }))
 
     expect(result.current.offers[0].pizzas[0]).toMatchObject({ diameter: 8, unit: 'cm' })
-    expect(result.current.offers[0].name).toBe(INITIAL_OFFERS[0].name)
-    expect(result.current.offers[1]).toEqual(INITIAL_OFFERS[1])
+    expect(result.current.offers[0].name).toBe(exampleOffers('USD')[0].name)
+    expect(result.current.offers[1]).toEqual(exampleOffers('USD')[1])
   })
 
   it('adds a pizza with a unique id to the chosen offer only', () => {
@@ -62,7 +62,7 @@ describe('useOffers', () => {
     const ids = result.current.offers[0].pizzas.map((p) => p.id)
     expect(ids).toHaveLength(3)
     expect(new Set(ids).size).toBe(3)
-    expect(result.current.offers[1]).toEqual(INITIAL_OFFERS[1])
+    expect(result.current.offers[1]).toEqual(exampleOffers('USD')[1])
   })
 
   it('does not give a new pizza the id of a pizza that was removed', () => {
@@ -82,8 +82,8 @@ describe('useOffers', () => {
     act(() => result.current.addPizza(1))
     act(() => result.current.addPizza(2))
 
-    const ids = result.current.offers.flatMap((o) => o.pizzas.map((p) => p.id)).slice(1)
-    expect(new Set(ids).size).toBe(ids.length)
+    const added = [0, 1].map((index) => result.current.offers[index].pizzas[1].id)
+    expect(new Set(added).size).toBe(2)
   })
 
   it('removes the chosen pizza from an offer with several', () => {
@@ -109,7 +109,7 @@ describe('useOffers', () => {
 
     act(() => result.current.removeOffer(1))
 
-    expect(result.current.offers.map((o) => o.id)).toEqual([2])
+    expect(result.current.offers.map((o) => o.id)).toEqual([2, 3])
   })
 
   describe('starting from saved offers', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createOffer, INITIAL_OFFERS } from './offer'
+import { createOffer } from './offer'
 import { createPizza } from './pizza'
 import { parseSaved, SAVED_VERSION, serializeSaved, type SavedComparison } from './saved'
 
@@ -7,7 +7,8 @@ const knownCurrency = (code: string): boolean => ['USD', 'EUR'].includes(code)
 
 const saved: SavedComparison = {
   offers: [
-    ...INITIAL_OFFERS,
+    createOffer(1),
+    createOffer(2),
     {
       id: 7,
       name: 'Family deal',

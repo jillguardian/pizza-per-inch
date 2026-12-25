@@ -26,24 +26,24 @@ import {
   sortedByValue,
 } from './lib/announcements'
 import { detectCurrency, deviceTimeZone, isSupportedCurrency } from './lib/currencies'
-import { INITIAL_OFFERS, isBundle, rankOffers, sortByRank, type Offer } from './lib/offer'
+import { areExampleOffers, exampleOffers } from './lib/examples'
+import { isBundle, rankOffers, sortByRank, type Offer } from './lib/offer'
 import { outline, type SizeUnit } from './lib/pizza'
 import { serializeSaved, type SavedComparison } from './lib/saved'
 import { loadSaved, saveComparison } from './lib/savedStorage'
 
-const DEFAULT_CURRENCY = detectCurrency(undefined, deviceTimeZone()) ?? 'USD'
-
 function hasNothingToLose(own: SavedComparison, shared: SavedComparison): boolean {
-  const sameOffers = (a: Offer[], b: Offer[]): boolean => JSON.stringify(a) === JSON.stringify(b)
   return (
     own.offers.length === 0 ||
-    sameOffers(own.offers, INITIAL_OFFERS) ||
+    areExampleOffers(own.offers) ||
     serializeSaved(own) === serializeSaved(shared)
   )
 }
 
 export default function App(): ReactElement {
   const [saved] = useState(() => loadSaved(isSupportedCurrency))
+  // What a first visit starts with: the currency of where the device is, and examples to suit it.
+  const [firstCurrency] = useState(() => detectCurrency(undefined, deviceTimeZone()) ?? 'USD')
   const {
     offers,
     addOffer,
@@ -55,8 +55,8 @@ export default function App(): ReactElement {
     sortOffers,
     clearOffers,
     replaceOffers,
-  } = useOffers(saved?.offers)
-  const [currency, setCurrency] = useState(saved?.currency ?? DEFAULT_CURRENCY)
+  } = useOffers(saved?.offers ?? exampleOffers(firstCurrency))
+  const [currency, setCurrency] = useState(saved?.currency ?? firstCurrency)
   const [priceUnit, setPriceUnit] = useState<SizeUnit>(saved?.priceUnit ?? 'in')
   // Not saved or shared: the cards start in full on every visit.
   const [compact, setCompact] = useState(false)

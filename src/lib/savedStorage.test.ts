@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { INITIAL_OFFERS } from './offer'
+import { exampleOffers } from './examples'
 import { serializeSaved, type SavedComparison } from './saved'
 import { loadSaved, saveComparison } from './savedStorage'
 
 const knownCurrency = (code: string): boolean => code === 'USD'
 const comparison: SavedComparison = {
-  offers: INITIAL_OFFERS,
+  offers: exampleOffers('USD'),
   currency: 'USD',
   priceUnit: 'in',
   bundlesChosen: false,

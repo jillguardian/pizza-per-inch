@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   createOffer,
-  INITIAL_OFFERS,
   isBundle,
   offerArea,
   pricePerSquareUnit,
@@ -170,13 +169,6 @@ describe('createOffer', () => {
     expect(created.name).toBe('Offer 7')
     expect(created.pizzas).toHaveLength(1)
     expect(pricePerSquareUnit(created, 'in')).not.toBeNull()
-  })
-})
-
-describe('INITIAL_OFFERS', () => {
-  it('are two comparable single-pizza offers', () => {
-    expect(INITIAL_OFFERS).toHaveLength(2)
-    expect(rankOffers(INITIAL_OFFERS).size).toBe(2)
   })
 })
 

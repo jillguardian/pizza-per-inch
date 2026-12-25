@@ -67,11 +67,6 @@ export function sortByRank(offers: Offer[]): Offer[] {
   return [...offers].sort((a, b) => position(a) - position(b))
 }
 
-export const INITIAL_OFFERS: Offer[] = [
-  { id: 1, name: 'Small', notes: '', price: 9, pizzas: [createPizza(1, 10)] },
-  { id: 2, name: 'Large', notes: '', price: 18, pizzas: [createPizza(1, 16)] },
-]
-
 export function isBundle(offer: Offer): boolean {
   return offer.pizzas.length > 1 || offer.pizzas.some((pizza) => pizza.quantity > 1)
 }
