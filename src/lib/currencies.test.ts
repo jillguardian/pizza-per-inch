@@ -94,7 +94,7 @@ describe('the region map', () => {
     expect(shared).toEqual([])
   })
 
-  it('finds the currency of every region from that region's own time zones', () => {
+  it("finds the currency of every region from that region's own time zones", () => {
     for (const [region, currency] of Object.entries(REGION_CURRENCY)) {
       const zones = zonesOf(region)
       expect(zones.length, region).toBeGreaterThan(0)
