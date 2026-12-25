@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <g transform="translate(32.50 30.27) rotate(16) scale(0.9) translate(-32 -33)">
+  <g transform="translate(32.56 30.04) rotate(16) scale(1.02) translate(-32 -33)">
   <defs><clipPath id="s"><path d="M32 56.5L10.17 18.94A46.5 46.5 0 0 1 53.83 18.94Z"/></clipPath></defs>
   <path d="M32 56.5L10.17 18.94A46.5 46.5 0 0 1 53.83 18.94Z" fill="#F6C945" stroke="#F6C945" stroke-width="7" stroke-linejoin="round"/>
   <g clip-path="url(#s)"><circle cx="32" cy="60" r="52" fill="none" stroke="#E0A526" stroke-width="20"/></g>

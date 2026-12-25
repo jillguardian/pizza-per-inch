@@ -10,7 +10,7 @@ export function PizzaSliceIcon(): ReactElement {
       focusable="false"
       style={{ width: '1em', height: '1em', marginRight: '0.3em', verticalAlign: '-0.12em' }}
     >
-      <g transform="translate(32.50 30.27) rotate(16) scale(0.9) translate(-32 -33)">
+      <g transform="translate(32.56 30.04) rotate(16) scale(1.02) translate(-32 -33)">
         <defs>
           <clipPath id="pizza-slice-icon-clip">
             <path d="M32 56.5L10.17 18.94A46.5 46.5 0 0 1 53.83 18.94Z" />
