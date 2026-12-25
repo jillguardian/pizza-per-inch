@@ -5,9 +5,9 @@ import { createPizza } from './pizza'
 // currency: 9 yen for a pizza would look absurd. All three rank colors show at once, because the
 // large is the best value, the medium is second and the small is third.
 
-// Small (10"), medium (12") and large (16").
 type Prices = readonly [number, number, number]
 
+// Small (10"), medium (12") and large (16").
 const NAMES = ['Small', 'Medium', 'Large'] as const
 const DIAMETERS = [10, 12, 16] as const
 
