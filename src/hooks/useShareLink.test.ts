@@ -1,12 +1,12 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { INITIAL_OFFERS } from '../lib/offer'
+import { exampleOffers } from '../lib/examples'
 import type { SavedComparison } from '../lib/saved'
 import { readShared, sharedCode } from '../lib/shareLink'
 import { useShareLink } from './useShareLink'
 
 const comparison: SavedComparison = {
-  offers: INITIAL_OFFERS,
+  offers: exampleOffers('USD'),
   currency: 'USD',
   priceUnit: 'in',
   bundlesChosen: false,

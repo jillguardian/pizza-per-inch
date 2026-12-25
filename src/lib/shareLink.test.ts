@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { INITIAL_OFFERS } from './offer'
+import { createOffer } from './offer'
 import { createPizza } from './pizza'
 import type { SavedComparison } from './saved'
 import { readShared, sharedCode, shareLink } from './shareLink'
@@ -9,7 +9,8 @@ const isCurrency = (code: string): boolean => ['USD', 'EUR'].includes(code)
 
 const comparison: SavedComparison = {
   offers: [
-    ...INITIAL_OFFERS,
+    createOffer(1),
+    createOffer(2),
     {
       id: 3,
       name: 'Duo deal 🍕',
@@ -81,7 +82,10 @@ describe('readShared', () => {
   })
 
   it('rejects a link that would unpack into far more than a comparison', async () => {
-    const huge = { ...comparison, offers: [{ ...INITIAL_OFFERS[0], notes: 'a'.repeat(300_000) }] }
+    const huge = {
+      ...comparison,
+      offers: [{ ...createOffer(1), notes: 'a'.repeat(300_000) }],
+    }
     expect(await readShared(await codeOf(huge), isCurrency)).toBeNull()
   })
 })

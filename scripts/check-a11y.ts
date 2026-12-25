@@ -70,7 +70,7 @@ function write(text: string): void {
 async function makeBusy(page: Page): Promise<void> {
   await page.getByRole('switch', { name: 'Multi-pizza deals' }).check()
   await page.getByRole('button', { name: 'Add pizza' }).first().click()
-  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Add offer' }).click()
+  await page.getByRole('button', { name: 'Add offer' }).click()
   const prices = page.getByRole('textbox', { name: /Price/ })
   const found = await prices.count()
   if (found !== PRICES.length) {

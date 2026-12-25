@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { createOffer, INITIAL_OFFERS, sortByRank, type Offer } from '../lib/offer'
+import { exampleOffers } from '../lib/examples'
+import { createOffer, sortByRank, type Offer } from '../lib/offer'
 import { createPizza, type Pizza } from '../lib/pizza'
 
 type OfferChanges = Partial<Pick<Offer, 'name' | 'notes' | 'price'>>
@@ -27,7 +28,7 @@ function nextPizzaIdFor(offers: Offer[]): number {
   return Math.max(0, ...offers.flatMap((offer) => offer.pizzas.map((pizza) => pizza.id))) + 1
 }
 
-export function useOffers(initialOffers: Offer[] = INITIAL_OFFERS): UseOffers {
+export function useOffers(initialOffers: Offer[] = exampleOffers('USD')): UseOffers {
   const [offers, setOffers] = useState<Offer[]>(initialOffers)
   const nextId = useRef(nextOfferId(initialOffers))
   const nextPizzaId = useRef(nextPizzaIdFor(initialOffers))

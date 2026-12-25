@@ -1,14 +1,19 @@
 import { MantineProvider } from '@mantine/core'
 import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { INITIAL_OFFERS } from '../lib/offer'
+import { exampleOffers } from '../lib/examples'
 import { renderWithMantine } from '../test/render'
 import { theme } from '../theme'
 import { SharedLinkDialog, type SharedLinkQuestion } from './SharedLinkDialog'
 
 const replace: SharedLinkQuestion = {
   kind: 'replace',
-  shared: { offers: INITIAL_OFFERS, currency: 'EUR', priceUnit: 'cm', bundlesChosen: false },
+  shared: {
+    offers: exampleOffers('USD').slice(0, 2),
+    currency: 'EUR',
+    priceUnit: 'cm',
+    bundlesChosen: false,
+  },
   ownCount: 3,
 }
 
