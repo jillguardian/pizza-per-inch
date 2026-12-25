@@ -6,6 +6,7 @@ import { ADD_OFFER_ID, offerNameId } from './components/focusIds'
 import { KofiWidget } from './components/KofiWidget'
 import { LiveRegion } from './components/LiveRegion'
 import { OfferCard } from './components/OfferCard'
+import { PizzaSliceIcon } from './components/PizzaSliceIcon'
 import { ProjectLinks } from './components/ProjectLinks'
 import { SharedLinkDialog, type SharedLinkQuestion } from './components/SharedLinkDialog'
 import { Toolbar } from './components/Toolbar'
@@ -162,7 +163,8 @@ export default function App(): ReactElement {
         </div>
       </div>
       <Title order={1} mb="xs">
-        🍕 Pizza per Inch
+        <PizzaSliceIcon />
+        Pizza per Inch
       </Title>
       <Text size="lg" c="dimmed" mb="md" className="subtitle">
         <span>Compare pizza prices and sizes to find the best deal.</span>{' '}

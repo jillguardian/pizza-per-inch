@@ -1,10 +1,6 @@
-import { Fragment, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
+import { rectangleLayout, roundLayout, type Topping } from '../lib/toppings'
 import type { PizzaShape } from '../lib/pizza'
-
-const PEPPERONI_RING_RATIOS = [
-  { radius: 0.55, count: 6 },
-  { radius: 0.25, count: 3 },
-]
 
 interface PizzaVisualProps {
   shape: PizzaShape
@@ -12,12 +8,21 @@ interface PizzaVisualProps {
   length: number
   maxSize: number
   label: string
+  // Different seeds give different toppings, and the same seed always gives the same ones.
+  seed: number
 }
 
 const MAX_SIZE_PX = 150
 const MIN_SIZE_PX = 20
-const CRUST_WIDTH = 6
-const PEPPERONI_COLOR = '#c0392b'
+
+// Flat colors, with no outline, so the drawing works on a light and on a dark card. It is artwork,
+// not interface color, so it does not come from the theme.
+const CRUST_COLOR = '#d9a05b'
+const CHEESE_COLOR = '#f2c14e'
+const PEPPERONI_COLOR = '#e0554b'
+const OLIVE_COLOR = '#2f2a5c'
+const PEPPER_COLOR = '#5fa75b'
+const MUSHROOM_COLOR = '#fff1d6'
 
 function toPx(size: number, maxSize: number): number {
   return Math.max(MIN_SIZE_PX, (size / Math.max(maxSize, 1)) * MAX_SIZE_PX)
@@ -29,56 +34,94 @@ export function PizzaVisual({
   length,
   maxSize,
   label,
+  seed,
 }: Readonly<PizzaVisualProps>): ReactElement {
   const widthPx = toPx(width, maxSize)
   const lengthPx = toPx(length, maxSize)
 
   return shape === 'round' ? (
-    <RoundPizza sizePx={widthPx} label={label} />
+    <RoundPizza sizePx={widthPx} label={label} seed={seed} />
   ) : (
-    <RectangularPizza widthPx={widthPx} lengthPx={lengthPx} label={label} />
+    <RectangularPizza widthPx={widthPx} lengthPx={lengthPx} label={label} seed={seed} />
   )
 }
 
-function RoundPizza({ sizePx, label }: Readonly<{ sizePx: number; label: string }>): ReactElement {
-  const center = 50
+function Piece({ kind, x, y, r, turn }: Readonly<Topping>): ReactElement {
+  if (kind === 'olive') {
+    return (
+      <>
+        <circle cx={x} cy={y} r={r} fill={OLIVE_COLOR} />
+        {r > 3 && <circle cx={x} cy={y} r={r * 0.38} fill={CHEESE_COLOR} />}
+      </>
+    )
+  }
+  if (kind === 'pepper') {
+    return (
+      <circle
+        cx={x}
+        cy={y}
+        r={r * 0.78}
+        fill="none"
+        stroke={PEPPER_COLOR}
+        strokeWidth={Math.max(1.2, r * 0.5)}
+      />
+    )
+  }
+  if (kind === 'mushroom') {
+    // Drawn in units of r: a cap and a stem, so the piece fits in a circle of radius r when turned.
+    return (
+      <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${r})`} fill={MUSHROOM_COLOR}>
+        <path d="M-0.95 0.1a0.95 0.9 0 0 1 1.9 0z" />
+        <rect x="-0.28" y="0.05" width="0.56" height="0.8" rx="0.15" />
+      </g>
+    )
+  }
+  return <circle cx={x} cy={y} r={r} fill={PEPPERONI_COLOR} />
+}
+
+function Toppings({ toppings }: Readonly<{ toppings: Topping[] }>): ReactElement {
+  return (
+    <>
+      {toppings.map((topping) => (
+        <Piece key={`${topping.x}-${topping.y}`} {...topping} />
+      ))}
+    </>
+  )
+}
+
+// The viewBox matches the pixel size, so the crust and the pepperoni keep their size in pixels
+// however big or small the pizza is.
+function RoundPizza({
+  sizePx,
+  label,
+  seed,
+}: Readonly<{ sizePx: number; label: string; seed: number }>): ReactElement {
+  const { crust, toppings } = roundLayout(sizePx, seed)
+  const center = sizePx / 2
 
   return (
-    <svg viewBox="0 0 100 100" width={sizePx} height={sizePx} role="img" aria-label={label}>
-      <circle cx={center} cy={center} r={48} fill="#d9a05b" />
-      <circle cx={center} cy={center} r={48 - CRUST_WIDTH} fill="#f2c14e" />
-      {PEPPERONI_RING_RATIOS.map(({ radius, count }) => (
-        <Fragment key={radius}>
-          {Array.from({ length: count }, (_, i) => {
-            const angle = (i / count) * 2 * Math.PI
-            return (
-              <circle
-                key={i}
-                cx={center + Math.cos(angle) * radius * 42}
-                cy={center + Math.sin(angle) * radius * 42}
-                r={6}
-                fill={PEPPERONI_COLOR}
-              />
-            )
-          })}
-        </Fragment>
-      ))}
+    <svg
+      viewBox={`0 0 ${sizePx} ${sizePx}`}
+      width={sizePx}
+      height={sizePx}
+      role="img"
+      aria-label={label}
+    >
+      <circle cx={center} cy={center} r={center - 0.5} fill={CRUST_COLOR} />
+      <circle cx={center} cy={center} r={center - 0.5 - crust} fill={CHEESE_COLOR} />
+      <Toppings toppings={toppings} />
     </svg>
   )
 }
 
-// The viewBox matches the pixel size, so the crust and pepperoni keep their size in pixels
-// however long or wide the pizza is.
 function RectangularPizza({
   widthPx,
   lengthPx,
   label,
-}: Readonly<{ widthPx: number; lengthPx: number; label: string }>): ReactElement {
-  const crust = Math.min(CRUST_WIDTH, widthPx / 4, lengthPx / 4)
-  const pepperoniRadius = Math.max(2, Math.min(widthPx, lengthPx) / 14)
-  const pitch = pepperoniRadius * 4
-  const columns = Math.max(1, Math.floor((widthPx - 2 * crust) / pitch))
-  const rows = Math.max(1, Math.floor((lengthPx - 2 * crust) / pitch))
+  seed,
+}: Readonly<{ widthPx: number; lengthPx: number; label: string; seed: number }>): ReactElement {
+  const { crust, toppings } = rectangleLayout(widthPx, lengthPx, seed)
+  const outerRadius = Math.min(10, Math.min(widthPx, lengthPx) * 0.14)
 
   return (
     <svg
@@ -88,26 +131,16 @@ function RectangularPizza({
       role="img"
       aria-label={label}
     >
-      <rect width={widthPx} height={lengthPx} rx={6} fill="#d9a05b" />
+      <rect width={widthPx} height={lengthPx} rx={outerRadius} fill={CRUST_COLOR} />
       <rect
         x={crust}
         y={crust}
         width={widthPx - 2 * crust}
         height={lengthPx - 2 * crust}
-        rx={3}
-        fill="#f2c14e"
+        rx={Math.max(1, outerRadius - crust / 2)}
+        fill={CHEESE_COLOR}
       />
-      {Array.from({ length: rows }, (_, row) =>
-        Array.from({ length: columns }, (_, column) => (
-          <circle
-            key={`${row}-${column}`}
-            cx={((column + 0.5) / columns) * widthPx}
-            cy={((row + 0.5) / rows) * lengthPx}
-            r={pepperoniRadius}
-            fill={PEPPERONI_COLOR}
-          />
-        )),
-      )}
+      <Toppings toppings={toppings} />
     </svg>
   )
 }

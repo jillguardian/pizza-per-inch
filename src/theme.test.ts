@@ -106,6 +106,7 @@ describe('raw colors', () => {
       '!./theme.ts',
       '!./test/**',
       '!./components/PizzaVisual.tsx',
+      '!./components/PizzaSliceIcon.tsx',
     ],
     { query: '?raw', import: 'default', eager: true },
   ) as Record<string, string>
