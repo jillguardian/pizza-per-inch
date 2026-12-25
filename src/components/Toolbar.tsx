@@ -1,7 +1,7 @@
 import { Button, NativeSelect, Switch, VisuallyHidden } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
 import type { ReactElement } from 'react'
-import { listCurrencies, type Currency } from '../lib/currencies'
+import { deviceTimeZone, listCurrencies, type Currency } from '../lib/currencies'
 import type { SizeUnit } from '../lib/pizza'
 import { PHONE_QUERY } from './breakpoints'
 import { ClearButton } from './ClearButton'
@@ -11,7 +11,7 @@ import { ShareButton } from './ShareButton'
 import { SortIcon } from './SortIcon'
 import './Toolbar.css'
 
-const CURRENCIES = listCurrencies()
+const CURRENCIES = listCurrencies(undefined, deviceTimeZone())
 
 interface ToolbarProps {
   currency: string

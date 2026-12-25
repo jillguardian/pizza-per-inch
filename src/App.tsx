@@ -25,13 +25,13 @@ import {
   sharedOpened,
   sortedByValue,
 } from './lib/announcements'
-import { detectLocaleCurrency, isSupportedCurrency } from './lib/currencies'
+import { detectCurrency, deviceTimeZone, isSupportedCurrency } from './lib/currencies'
 import { INITIAL_OFFERS, isBundle, rankOffers, sortByRank, type Offer } from './lib/offer'
 import { outline, type SizeUnit } from './lib/pizza'
 import { serializeSaved, type SavedComparison } from './lib/saved'
 import { loadSaved, saveComparison } from './lib/savedStorage'
 
-const DEFAULT_CURRENCY = detectLocaleCurrency() ?? 'USD'
+const DEFAULT_CURRENCY = detectCurrency(undefined, deviceTimeZone()) ?? 'USD'
 
 function hasNothingToLose(own: SavedComparison, shared: SavedComparison): boolean {
   const sameOffers = (a: Offer[], b: Offer[]): boolean => JSON.stringify(a) === JSON.stringify(b)

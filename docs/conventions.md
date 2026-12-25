@@ -65,6 +65,13 @@ Rules for working in this repo, and why they exist. Add new ones here, not in `C
 - **Opening a shared link asks before replacing your offers.** It opens straight away when there is nothing to lose: no offers, the first visit's examples, or the same comparison. The `#share=` part is then removed from the address, so a reload shows your own comparison. A link pasted into the open page's address bar only changes the `#` part, so it is caught with `hashchange` (`src/hooks/useSharedLink.ts`).
 - **Tests start with empty storage:** `src/test/setup.ts` clears `localStorage` after every test, so one test cannot leave a comparison for the next.
 
+## Currency
+
+- **The starting currency comes from where the device is, then from its language.** The time zone is looked at first (`Intl.Locale.getTimeZones()` lists the zones of a region), and the browser's language only when the time zone gives nothing. _Why:_ a language is a preference, not a place. An English browser reports `en-US` in Manila as well as in New York, so going by language alone gave US dollars to everyone who reads English.
+- **A browser without `getTimeZones` goes by language,** as it did before. Browsers have no API from a region to a currency, so the list of regions in `src/lib/currencies.ts` is written by hand. A region that is not in it gets USD.
+- **To add a region,** add it to that list. The tests check that its currency is one the browser can format, that its time zones find it again, and that no time zone is shared by two regions with different currencies.
+- **A comparison that is already saved keeps its currency.** The detected one is only the start for a visitor who has nothing saved.
+
 ## Tip jar
 
 - **The "Leave a tip" button is Ko-fi's floating widget** (`src/components/KofiWidget.tsx`): Ko-fi's script draws the button and a tip panel, so there is no payment code in the app. It sits where Ko-fi puts it, at the bottom left. Once it is drawn, `KofiWidget` puts a class on `<html>`, and `KofiWidget.css` then keeps room below the last card and a `scroll-padding-bottom`, so a field that gets keyboard focus is scrolled clear of the button (like the `scroll-padding-top` for the pinned bar). Without the button, with an ad blocker for example, the page is as it was.
