@@ -717,6 +717,19 @@ describe('App', () => {
       expect(window.location.hash).toBe('')
     })
 
+    it('opens the same link again without asking, as it replaces nothing', async () => {
+      const link = await shareLink({ ...shared, currencyChosen: false }, window.location.href)
+      visit(link)
+      renderWithMantine(<App />)
+      await waitFor(() => expect(names()).toEqual(['Shared special']))
+
+      visit(link)
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+
+      await waitFor(() => expect(window.location.hash).toBe(''))
+      await expect(screen.findByRole('dialog', {}, { timeout: 300 })).rejects.toThrow()
+    })
+
     it('opens a link pasted into the address bar of the open page', async () => {
       renderWithMantine(<App />)
       expect(names()).toEqual(['Small', 'Medium', 'Large'])

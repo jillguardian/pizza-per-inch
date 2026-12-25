@@ -32,12 +32,16 @@ import { outline, type SizeUnit } from './lib/pizza'
 import { serializeSaved, type SavedComparison } from './lib/saved'
 import { loadSaved, saveComparison } from './lib/savedStorage'
 
+// Opening a link counts as picking its currency, so whether it was picked says nothing about
+// whether two comparisons are the same.
+function sameComparison(a: SavedComparison, b: SavedComparison): boolean {
+  const picked = (saved: SavedComparison): string =>
+    serializeSaved({ ...saved, currencyChosen: true })
+  return picked(a) === picked(b)
+}
+
 function hasNothingToLose(own: SavedComparison, shared: SavedComparison): boolean {
-  return (
-    own.offers.length === 0 ||
-    areExampleOffers(own.offers) ||
-    serializeSaved(own) === serializeSaved(shared)
-  )
+  return own.offers.length === 0 || areExampleOffers(own.offers) || sameComparison(own, shared)
 }
 
 // Examples that were never touched are priced for a currency that was never picked, so they move
