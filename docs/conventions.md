@@ -78,7 +78,7 @@ Rules for working in this repo, and why they exist. Add new ones here, not in `C
   _Why absolute:_ link previews and canonical links need a full address, and the page lives under a path (`/pizza-per-inch/`), so a root-relative one would point at the wrong place.
 - **There is no `robots.txt`.** Crawlers only read it at the root of a domain, and the site is a path on `github.io`. A missing one does not lower the Lighthouse SEO score.
 - **`#root` holds the heading and intro as plain text** in the HTML that is served. Crawlers that do not run scripts read it, and React replaces it when the app mounts.
-- **`public/preview.png` is the image shown in link previews** (1200×630). Its pizza is the app's own `PizzaVisual` drawing, taken from the running page, so it looks like the pizzas on the cards. Redo it when that drawing or the look of the page changes.
+- **`public/preview.png` is the image shown in link previews** (2400×1260, twice the usual 1200×630, so it stays sharp on high-density screens). It is a drawing made outside the repo, in a flat icon style: a scale weighing two plates, each with a slice, beside the title. Redo it when the page's name or tagline changes, and keep the 1.91:1 shape that link previews expect.
 
 ## Accessibility
 
