@@ -48,7 +48,7 @@ Rules for working in this repo, and why they exist. Add new ones here, not in `C
   1. Add the token to `TEXT_TOKENS` (light and dark values) or `FILL_TOKENS` (one value) in `src/theme.ts`.
   2. Expose it: a Mantine palette in `theme.colors`, or a CSS variable in `cssVariablesResolver`.
   3. Declare its contrast pair in `src/theme.test.ts`.
-- **Not covered:** the pizza drawing is artwork (`PizzaVisual.tsx`). The red remove button and the grey arrows use Mantine's own colors, are allowed by name in the test, and are checked by axe and by eye.
+- **Not covered:** the pizza drawings are artwork (`PizzaVisual.tsx`, and the header icon `PizzaSliceIcon.tsx`). The red remove button and the grey arrows use Mantine's own colors, are allowed by name in the test, and are checked by axe and by eye.
 - **Mantine details** (9.8.x): `cssVariablesResolver` returns `{ variables, light, dark }`. Overriding Mantine's own `--mantine-color-dimmed` works, and it also fixes the description under inputs. A `color` prop on a filled component takes a palette name, so the rank colors are palettes of one shade.
 
 ## Saved data
@@ -71,6 +71,13 @@ Rules for working in this repo, and why they exist. Add new ones here, not in `C
 - **It loads once the page is idle,** on every visit: Ko-fi's script, its styles and a Google font. That cost is accepted on purpose, and it is why the README says so. Only the button's text and colors are set by us (the `tip` fill token and `FILL_TEXT`).
 - **Ko-fi's frames have no name,** so `KofiWidget` names them as they appear, and stops watching once it has. `npm run a11y` waits for the button in every run, so axe sees the named frame, and reports it as "needs a human look" (axe cannot see inside it). A run of its own tabs through the page and fails if a focused field ends up under the button. When Ko-fi cannot be reached the check goes on without it and says so. The panel's content is checked by hand: Ko-fi blocks automated browsers.
 - **Moving it needs Ko-fi's class names.** Ko-fi's stylesheet loads after ours and ignores its own position option, so moving the button (to the right, say) means overriding `.floatingchat-container-wrap` and the popup classes with `!important`, which breaks whenever Ko-fi renames them. We left it where it is.
+
+## Pizza drawings
+
+- **The pizzas on the cards are drawn in the browser** (`PizzaVisual.tsx`), as SVG shapes from the pizza's size, so they scale and change as you type. They are flat colors with no outline, so they look right on a light and on a dark card, and their colors are not in the theme.
+- **Each pizza has its own toppings, and keeps them.** `src/lib/toppings.ts` makes the layout from a seed, which the card builds from the offer id and the pizza id. The same seed always gives the same pizza, so a pizza looks the same after an edit, a reload or a shared link. "Random" here never means different on every render: that would reshuffle the toppings as you type.
+- **The toppings sit on a pattern, not at random spots:** rings on a round pizza, rows offset by half a piece on a rectangle. The seed changes the angle, how many pieces there are, their sizes and kinds (pepperoni, olives, pepper rings, mushrooms). That is why they cannot overlap or leave the cheese at any size, and the tests check it for many seeds. Changing the pattern changes how every saved pizza looks.
+- **The favicon, the header icon and the preview image are one design in three places:** a slice of pepperoni pizza, and a pizza with two price tags. The favicon (`public/favicon.svg`) and the header icon are two copies of the same drawing, and a test fails if they drift apart.
 
 ## Search and link previews
 
