@@ -56,15 +56,17 @@ export default function App(): ReactElement {
     clearOffers,
     replaceOffers,
   } = useOffers(saved?.offers ?? exampleOffers(firstCurrency))
-  const [currency, setCurrency] = useState(saved?.currency ?? firstCurrency)
+  // A currency that was never picked follows the device, so a wrong guess cannot stick.
+  const [currencyChosen, setCurrencyChosen] = useState(saved?.currencyChosen ?? false)
+  const [currency, setCurrency] = useState(saved?.currencyChosen ? saved.currency : firstCurrency)
   const [priceUnit, setPriceUnit] = useState<SizeUnit>(saved?.priceUnit ?? 'in')
   // Not saved or shared: the cards start in full on every visit.
   const [compact, setCompact] = useState(false)
   const [bundlesChosen, setBundlesChosen] = useState(saved?.bundlesChosen ?? false)
 
   useEffect(() => {
-    saveComparison({ offers, currency, priceUnit, bundlesChosen })
-  }, [offers, currency, priceUnit, bundlesChosen])
+    saveComparison({ offers, currency, currencyChosen, priceUnit, bundlesChosen })
+  }, [offers, currency, currencyChosen, priceUnit, bundlesChosen])
 
   const ranks = rankOffers(offers)
   const { message, announce } = useAnnouncer()
@@ -100,13 +102,24 @@ export default function App(): ReactElement {
     announce(OFFERS_CLEARED)
   }
 
-  const comparison: SavedComparison = { offers, currency, priceUnit, bundlesChosen }
+  const comparison: SavedComparison = {
+    offers,
+    currency,
+    currencyChosen,
+    priceUnit,
+    bundlesChosen,
+  }
   const link = useShareLink(comparison)
   const [sharedQuestion, setSharedQuestion] = useState<SharedLinkQuestion | null>(null)
 
+  function pickCurrency(code: string): void {
+    setCurrency(code)
+    setCurrencyChosen(true)
+  }
+
   function openShared(shared: SavedComparison): void {
     replaceOffers(shared.offers)
-    setCurrency(shared.currency)
+    pickCurrency(shared.currency)
     setPriceUnit(shared.priceUnit)
     setBundlesChosen(shared.bundlesChosen)
     setSharedQuestion(null)
@@ -175,7 +188,7 @@ export default function App(): ReactElement {
         <Toolbar
           currency={currency}
           priceUnit={priceUnit}
-          onCurrencyChange={setCurrency}
+          onCurrencyChange={pickCurrency}
           onPriceUnitChange={setPriceUnit}
           showBundles={showBundles}
           bundlesLocked={bundlesLocked}

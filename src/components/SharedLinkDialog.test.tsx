@@ -11,6 +11,7 @@ const replace: SharedLinkQuestion = {
   shared: {
     offers: exampleOffers('USD').slice(0, 2),
     currency: 'EUR',
+    currencyChosen: true,
     priceUnit: 'cm',
     bundlesChosen: false,
   },

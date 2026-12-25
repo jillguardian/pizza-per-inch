@@ -8,6 +8,7 @@ import { useShareLink } from './useShareLink'
 const comparison: SavedComparison = {
   offers: exampleOffers('USD'),
   currency: 'USD',
+  currencyChosen: true,
   priceUnit: 'in',
   bundlesChosen: false,
 }

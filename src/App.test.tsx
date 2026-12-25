@@ -54,6 +54,73 @@ describe('App', () => {
     })
   })
 
+  describe('the currency', () => {
+    afterEach(() => vi.unstubAllEnvs())
+    const currency = (): string =>
+      (screen.getByRole('combobox', { name: 'Currency' }) as HTMLSelectElement).value
+
+    it('follows the device on every visit until one is picked', () => {
+      vi.stubEnv('TZ', 'Europe/Berlin')
+      renderWithMantine(<App />).unmount()
+      expect(JSON.parse(localStorage.getItem('pizza-per-inch:comparison') ?? '{}')).toMatchObject({
+        currency: 'EUR',
+        currencyChosen: false,
+      })
+
+      vi.stubEnv('TZ', 'Asia/Tokyo')
+      renderWithMantine(<App />)
+
+      expect(currency()).toBe('JPY')
+    })
+
+    it('keeps a picked currency on the next visit, wherever the device is', async () => {
+      vi.stubEnv('TZ', 'Europe/Berlin')
+      const first = renderWithMantine(<App />)
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'GBP')
+      first.unmount()
+
+      vi.stubEnv('TZ', 'Asia/Tokyo')
+      renderWithMantine(<App />)
+
+      expect(currency()).toBe('GBP')
+    })
+
+    it('keeps a picked currency after clearing', async () => {
+      vi.stubEnv('TZ', 'Europe/Berlin')
+      const first = renderWithMantine(<App />)
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Currency' }), 'GBP')
+      await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+      await userEvent.click(
+        within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clear' }),
+      )
+      await waitFor(() => expect(screen.queryAllByLabelText('Name')).toHaveLength(0))
+      first.unmount()
+
+      renderWithMantine(<App />)
+
+      expect(currency()).toBe('GBP')
+    })
+
+    it('ignores a currency that an earlier version saved without it being picked', () => {
+      vi.stubEnv('TZ', 'Asia/Manila')
+      localStorage.setItem(
+        'pizza-per-inch:comparison',
+        JSON.stringify({
+          version: 1,
+          offers: [{ id: 1, name: 'Mine', notes: '', price: 9, pizzas: [createPizza(1, 10)] }],
+          currency: 'USD',
+          priceUnit: 'in',
+          bundlesChosen: false,
+        }),
+      )
+
+      renderWithMantine(<App />)
+
+      expect(currency()).toBe('PHP')
+      expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Mine')
+    })
+  })
+
   it('adds and removes offers', async () => {
     renderWithMantine(<App />)
 
@@ -354,6 +421,7 @@ describe('App', () => {
         },
       ],
       currency: 'EUR',
+      currencyChosen: true,
       priceUnit: 'cm',
       bundlesChosen: true,
     })
@@ -544,12 +612,14 @@ describe('App', () => {
         { id: 7, name: 'Shared special', notes: '', price: 15, pizzas: [createPizza(1, 14)] },
       ],
       currency: 'EUR',
+      currencyChosen: true,
       priceUnit: 'cm',
       bundlesChosen: false,
     }
     const own: SavedComparison = {
       offers: [{ id: 1, name: 'My own', notes: '', price: 10, pizzas: [createPizza(1, 12)] }],
       currency: 'GBP',
+      currencyChosen: true,
       priceUnit: 'in',
       bundlesChosen: false,
     }
@@ -574,6 +644,10 @@ describe('App', () => {
       expect(screen.getByLabelText('Price (EUR)')).toBeTruthy()
       expect(window.location.hash).toBe('')
       expect(status()).toBe('Shared comparison opened. 1 offer.')
+      expect(JSON.parse(localStorage.getItem(KEY) ?? '{}')).toMatchObject({
+        currency: 'EUR',
+        currencyChosen: true,
+      })
     })
 
     it('asks before replacing offers of your own, and keeps them if asked to', async () => {

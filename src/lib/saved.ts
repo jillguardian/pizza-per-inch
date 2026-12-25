@@ -9,6 +9,9 @@ export const SAVED_VERSION = 1
 export interface SavedComparison {
   offers: Offer[]
   currency: string
+  // Whether the visitor picked the currency. Until then it only follows where the device is, so it
+  // is not kept for the next visit.
+  currencyChosen: boolean
   priceUnit: SizeUnit
   bundlesChosen: boolean
 }
@@ -69,6 +72,7 @@ export function serializeSaved(saved: SavedComparison): string {
     version: SAVED_VERSION,
     offers: saved.offers,
     currency: saved.currency,
+    currencyChosen: saved.currencyChosen,
     priceUnit: saved.priceUnit,
     bundlesChosen: saved.bundlesChosen,
   })
@@ -87,7 +91,8 @@ export function parseSaved(
     return null
   }
   if (!isRecord(data) || data.version !== SAVED_VERSION) return null
-  const { offers, currency, priceUnit, bundlesChosen } = data
+  // Missing in what was saved before the field existed, and then the currency was only a guess.
+  const { offers, currency, priceUnit, bundlesChosen, currencyChosen = false } = data
   if (!Array.isArray(offers)) return null
   const parsed = offers.map(toOffer)
   if (parsed.some((offer) => offer === null)) return null
@@ -95,5 +100,6 @@ export function parseSaved(
   if (!hasUniqueIds(checked)) return null
   if (typeof currency !== 'string' || !isCurrency(currency)) return null
   if (!isOneOf(UNITS, priceUnit) || typeof bundlesChosen !== 'boolean') return null
-  return { offers: checked, currency, priceUnit, bundlesChosen }
+  if (typeof currencyChosen !== 'boolean') return null
+  return { offers: checked, currency, currencyChosen, priceUnit, bundlesChosen }
 }
