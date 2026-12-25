@@ -40,10 +40,20 @@ function hasNothingToLose(own: SavedComparison, shared: SavedComparison): boolea
   )
 }
 
+// Examples that were never touched are priced for a currency that was never picked, so they move
+// with it. Offers the visitor edited keep their numbers, because the visitor typed them.
+function startingOffers(saved: SavedComparison | null, currency: string): Offer[] {
+  if (saved === null) return exampleOffers(currency)
+  const untouched = !saved.currencyChosen && areExampleOffers(saved.offers)
+  return untouched ? exampleOffers(currency) : saved.offers
+}
+
 export default function App(): ReactElement {
   const [saved] = useState(() => loadSaved(isSupportedCurrency))
   // What a first visit starts with: the currency of where the device is, and examples to suit it.
   const [firstCurrency] = useState(() => detectCurrency(undefined, deviceTimeZone()) ?? 'USD')
+  // A currency that was never picked follows the device, so a wrong guess cannot stick.
+  const [startCurrency] = useState(() => (saved?.currencyChosen ? saved.currency : firstCurrency))
   const {
     offers,
     addOffer,
@@ -55,10 +65,9 @@ export default function App(): ReactElement {
     sortOffers,
     clearOffers,
     replaceOffers,
-  } = useOffers(saved?.offers ?? exampleOffers(firstCurrency))
-  // A currency that was never picked follows the device, so a wrong guess cannot stick.
+  } = useOffers(startingOffers(saved, startCurrency))
   const [currencyChosen, setCurrencyChosen] = useState(saved?.currencyChosen ?? false)
-  const [currency, setCurrency] = useState(saved?.currencyChosen ? saved.currency : firstCurrency)
+  const [currency, setCurrency] = useState(startCurrency)
   const [priceUnit, setPriceUnit] = useState<SizeUnit>(saved?.priceUnit ?? 'in')
   // Not saved or shared: the cards start in full on every visit.
   const [compact, setCompact] = useState(false)

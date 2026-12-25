@@ -73,6 +73,33 @@ describe('App', () => {
       expect(currency()).toBe('JPY')
     })
 
+    it('prices the examples again for the new currency when they were never touched', () => {
+      vi.stubEnv('TZ', 'Europe/Berlin')
+      renderWithMantine(<App />).unmount()
+
+      vi.stubEnv('TZ', 'Asia/Tokyo')
+      renderWithMantine(<App />)
+
+      const prices = screen
+        .getAllByLabelText<HTMLInputElement>('Price (JPY)')
+        .map((input) => input.value.replaceAll(',', ''))
+      expect(prices).toEqual(['1100', '1500', '2200'])
+    })
+
+    it('keeps the prices of examples that were edited, when the currency follows the device', async () => {
+      vi.stubEnv('TZ', 'Europe/Berlin')
+      const first = renderWithMantine(<App />)
+      const price = screen.getAllByLabelText('Price (EUR)')[0]
+      await userEvent.clear(price)
+      await userEvent.type(price, '13')
+      first.unmount()
+
+      vi.stubEnv('TZ', 'Asia/Tokyo')
+      renderWithMantine(<App />)
+
+      expect((screen.getAllByLabelText('Price (JPY)')[0] as HTMLInputElement).value).toBe('13')
+    })
+
     it('keeps a picked currency on the next visit, wherever the device is', async () => {
       vi.stubEnv('TZ', 'Europe/Berlin')
       const first = renderWithMantine(<App />)
