@@ -12,15 +12,24 @@ const size = (name: string): { width: number; height: number } => {
 
 describe('PizzaVisual', () => {
   it('is described by its label', () => {
-    render(<PizzaVisual shape="round" width={12} length={12} maxSize={12} label="12 in pizza" />)
+    render(
+      <PizzaVisual
+        shape="round"
+        seed={1}
+        width={12}
+        length={12}
+        maxSize={12}
+        label="12 in pizza"
+      />,
+    )
     expect(screen.getByRole('img', { name: '12 in pizza' })).toBeTruthy()
   })
 
   it('draws a round pizza at half the size when it is half the diameter', () => {
     render(
       <>
-        <PizzaVisual shape="round" width={16} length={16} maxSize={16} label="large" />
-        <PizzaVisual shape="round" width={8} length={8} maxSize={16} label="small" />
+        <PizzaVisual shape="round" seed={1} width={16} length={16} maxSize={16} label="large" />
+        <PizzaVisual shape="round" seed={1} width={8} length={8} maxSize={16} label="small" />
       </>,
     )
 
@@ -28,7 +37,9 @@ describe('PizzaVisual', () => {
   })
 
   it('draws a rectangular pizza with the proportions of its sides', () => {
-    render(<PizzaVisual shape="rectangular" width={8} length={16} maxSize={16} label="sheet" />)
+    render(
+      <PizzaVisual shape="rectangular" seed={1} width={8} length={16} maxSize={16} label="sheet" />,
+    )
 
     expect(size('sheet').height).toBe(size('sheet').width * 2)
   })
@@ -36,8 +47,15 @@ describe('PizzaVisual', () => {
   it('uses the same scale for round and rectangular pizzas', () => {
     render(
       <>
-        <PizzaVisual shape="round" width={16} length={16} maxSize={16} label="round" />
-        <PizzaVisual shape="rectangular" width={16} length={8} maxSize={16} label="sheet" />
+        <PizzaVisual shape="round" seed={1} width={16} length={16} maxSize={16} label="round" />
+        <PizzaVisual
+          shape="rectangular"
+          seed={1}
+          width={16}
+          length={8}
+          maxSize={16}
+          label="sheet"
+        />
       </>,
     )
 
@@ -45,12 +63,34 @@ describe('PizzaVisual', () => {
   })
 
   it('stays visible for tiny sizes', () => {
-    render(<PizzaVisual shape="round" width={0} length={0} maxSize={16} label="empty" />)
+    render(<PizzaVisual shape="round" seed={1} width={0} length={0} maxSize={16} label="empty" />)
     expect(size('empty').width).toBeGreaterThan(0)
   })
 
   it('stays visible for a rectangle with a missing side', () => {
-    render(<PizzaVisual shape="rectangular" width={0} length={16} maxSize={16} label="flat" />)
+    render(
+      <PizzaVisual shape="rectangular" seed={1} width={0} length={16} maxSize={16} label="flat" />,
+    )
     expect(size('flat').width).toBeGreaterThan(0)
+  })
+
+  it('draws more than pepperoni: some pizzas show olives, pepper rings and mushrooms', () => {
+    const drawn = (seed: number): string =>
+      render(
+        <PizzaVisual
+          shape="round"
+          width={16}
+          length={16}
+          maxSize={16}
+          label={`pizza ${seed}`}
+          seed={seed}
+        />,
+      ).container.innerHTML
+
+    const pizzas = Array.from({ length: 40 }, (_, i) => drawn(i + 1)).join('')
+
+    expect(pizzas).toContain('stroke="#5fa75b"')
+    expect(pizzas).toContain('fill="#2f2a5c"')
+    expect(pizzas).toContain('rotate(')
   })
 })

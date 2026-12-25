@@ -9,6 +9,7 @@ interface OfferVisualProps {
   maxSizeInches: number
   index: number
   count: number
+  seed: number
   onSelect: (index: number) => void
 }
 
@@ -25,6 +26,7 @@ export function OfferVisual({
   maxSizeInches,
   index,
   count,
+  seed,
   onSelect,
 }: Readonly<OfferVisualProps>): ReactElement {
   const { width, length } = outline(pizza, 'in')
@@ -40,6 +42,7 @@ export function OfferVisual({
           length={length}
           maxSize={maxSizeInches}
           label={describe(pizza)}
+          seed={seed}
         />
       </div>
       {count > 1 && arrow('next', { className: 'arrow next' })}

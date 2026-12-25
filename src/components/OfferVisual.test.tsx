@@ -17,6 +17,7 @@ function renderVisual(pizza: Pizza, index = 0, count = 1): { onSelect: Mock } {
       maxSizeInches={16}
       index={index}
       count={count}
+      seed={1}
       onSelect={onSelect}
     />,
   )
@@ -41,6 +42,7 @@ describe('OfferVisual', () => {
         maxSizeInches={16}
         index={0}
         count={1}
+        seed={1}
         onSelect={vi.fn()}
       />,
     )
@@ -94,6 +96,7 @@ describe('OfferVisual', () => {
           maxSizeInches={16}
           index={index}
           count={count}
+          seed={1}
           onSelect={setIndex}
         />
       )

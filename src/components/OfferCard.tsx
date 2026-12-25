@@ -186,6 +186,7 @@ export function OfferCard({
                   maxSizeInches={maxSizeInches}
                   index={index}
                   count={offer.pizzas.length}
+                  seed={offer.id * 1000 + pizza.id}
                   onSelect={setSelectedIndex}
                 />
               </div>
