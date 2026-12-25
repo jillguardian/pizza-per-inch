@@ -67,8 +67,8 @@ Rules for working in this repo, and why they exist. Add new ones here, not in `C
 
 ## Currency
 
-- **The starting currency comes from where the device is, then from its language.** The time zone is looked at first (`Intl.Locale.getTimeZones()` lists the zones of a region), and the browser's language only when the time zone gives nothing. _Why:_ a language is a preference, not a place. An English browser reports `en-US` in Manila as well as in New York, so going by language alone gave US dollars to everyone who reads English.
-- **A browser without `getTimeZones` goes by language,** as it did before. Browsers have no API from a region to a currency, so the list of regions in `src/lib/currencies.ts` is written by hand. A region that is not in it gets USD.
+- **The starting currency comes from where the device is, then from its language.** The time zone is looked at first (`Intl.Locale.getTimeZones()`, or the older `timeZones` property, lists the zones of a region), and the browser's language only when the time zone gives nothing. _Why:_ a language is a preference, not a place. An English browser reports `en-US` in Manila as well as in New York, so going by language alone gave US dollars to everyone who reads English.
+- **A browser with neither goes by language,** as it did before. Browsers have no API from a region to a currency, so the list of regions in `src/lib/currencies.ts` is written by hand. A region that is not in it gets USD.
 - **To add a region,** add it to that list. The tests check that its currency is one the browser can format, that its time zones find it again, and that no time zone is shared by two regions with different currencies.
 - **A comparison that is already saved keeps its currency.** The detected one is only the start for a visitor who has nothing saved.
 

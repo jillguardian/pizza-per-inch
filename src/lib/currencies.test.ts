@@ -1,6 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { detectCurrency, isSupportedCurrency, listCurrencies, REGION_CURRENCY } from './currencies'
 
+// Runs a check as if the browser had no getTimeZones method. With \`withOlderProperty\`, it has the
+// older \`timeZones\` property instead, as Chrome and Edge 99 to 129 do.
+function withoutGetTimeZones(withOlderProperty: boolean, check: () => void): void {
+  const prototype = Intl.Locale.prototype
+  const method = Object.getOwnPropertyDescriptor(prototype, 'getTimeZones')
+  const zones = method?.value as (this: Intl.Locale) => string[]
+  Object.defineProperty(prototype, 'getTimeZones', { value: undefined, configurable: true })
+  if (withOlderProperty) {
+    Object.defineProperty(prototype, 'timeZones', {
+      get(this: Intl.Locale) {
+        return zones.call(this)
+      },
+      configurable: true,
+    })
+  }
+  try {
+    check()
+  } finally {
+    if (method) Object.defineProperty(prototype, 'getTimeZones', method)
+    Reflect.deleteProperty(prototype, 'timeZones')
+  }
+}
+
 describe('detectCurrency', () => {
   it('maps a locale region to its currency', () => {
     expect(detectCurrency('en-GB')).toBe('GBP')
@@ -37,16 +60,11 @@ describe('detectCurrency', () => {
     })
 
     it('keeps the language when the browser cannot list the zones of a region', () => {
-      const original = Object.getOwnPropertyDescriptor(Intl.Locale.prototype, 'getTimeZones')
-      Object.defineProperty(Intl.Locale.prototype, 'getTimeZones', {
-        value: undefined,
-        configurable: true,
-      })
-      try {
-        expect(detectCurrency('en-US', 'Asia/Manila')).toBe('USD')
-      } finally {
-        if (original) Object.defineProperty(Intl.Locale.prototype, 'getTimeZones', original)
-      }
+      withoutGetTimeZones(false, () => expect(detectCurrency('en-US', 'Asia/Manila')).toBe('USD'))
+    })
+
+    it('reads the zones from the older property in a browser that has no getTimeZones method', () => {
+      withoutGetTimeZones(true, () => expect(detectCurrency('en-US', 'Asia/Manila')).toBe('PHP'))
     })
 
     it('uses only the language when it is given no time zone', () => {

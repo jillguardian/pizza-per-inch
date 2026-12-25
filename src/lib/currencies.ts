@@ -90,11 +90,16 @@ export const REGION_CURRENCY: Readonly<Record<string, string>> = {
   PE: 'PEN',
 }
 
-// The time zones of a region. A browser without Intl.Locale.getTimeZones gives none.
+// The time zones of a region. Browsers have this as a getTimeZones() method, and Chrome and Edge 99
+// to 129 as a timeZones property. A browser with neither gives none.
 function timeZonesOf(region: string): string[] {
-  const locale = new Intl.Locale(`und-${region}`)
-  if (!('getTimeZones' in locale) || typeof locale.getTimeZones !== 'function') return []
-  return locale.getTimeZones() as string[]
+  const locale: unknown = new Intl.Locale(`und-${region}`)
+  const { getTimeZones, timeZones } = locale as {
+    getTimeZones?: unknown
+    timeZones?: unknown
+  }
+  if (typeof getTimeZones === 'function') return getTimeZones.call(locale) as string[]
+  return Array.isArray(timeZones) ? (timeZones as string[]) : []
 }
 
 // Where the device is says more about what a pizza costs than the browser's language does: an
