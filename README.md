@@ -12,6 +12,7 @@ Compare pizza prices by cost per square inch (or cm²). Enter each pizza's diame
 - Compact layout, to see more offers at once
 - Remembers your comparison in this browser. It stays on your device: nothing is sent anywhere.
 - Share a comparison with a link. The offers travel inside the link, and nothing is stored on a server.
+- A preview card when a link to the page is shared in a chat or on social media
 - A "Leave a tip" button on Ko-fi. Its script loads from Ko-fi once the page is idle.
 
 ## Tech stack

@@ -72,6 +72,14 @@ Rules for working in this repo, and why they exist. Add new ones here, not in `C
 - **Ko-fi's frames have no name,** so `KofiWidget` names them as they appear, and stops watching once it has. `npm run a11y` waits for the button in every run, so axe sees the named frame, and reports it as "needs a human look" (axe cannot see inside it). A run of its own tabs through the page and fails if a focused field ends up under the button. When Ko-fi cannot be reached the check goes on without it and says so. The panel's content is checked by hand: Ko-fi blocks automated browsers.
 - **Moving it needs Ko-fi's class names.** Ko-fi's stylesheet loads after ours and ignores its own position option, so moving the button (to the right, say) means overriding `.floatingchat-container-wrap` and the popup classes with `!important`, which breaks whenever Ko-fi renames them. We left it where it is.
 
+## Search and link previews
+
+- **The site's address and description are written once, in `scripts/site.ts`.** `index.html` has `%SITE_URL%` and `%SITE_DESCRIPTION%` where the canonical link, the Open Graph and Twitter tags and the structured data need them, and a Vite plugin fills them in at build time. The same plugin writes `sitemap.xml` from the address. With a custom domain, change `SITE_URL` (and `base` in `vite.config.ts`) and nothing else.
+  _Why absolute:_ link previews and canonical links need a full address, and the page lives under a path (`/pizza-per-inch/`), so a root-relative one would point at the wrong place.
+- **There is no `robots.txt`.** Crawlers only read it at the root of a domain, and the site is a path on `github.io`. A missing one does not lower the Lighthouse SEO score.
+- **`#root` holds the heading and intro as plain text** in the HTML that is served. Crawlers that do not run scripts read it, and React replaces it when the app mounts.
+- **`public/preview.png` is the image shown in link previews** (2400×1260, twice the usual 1200×630, so it stays sharp on high-density screens). It is a drawing made outside the repo, in a flat icon style: a scale weighing two plates, each with a slice, beside the title. Redo it when the page's name or tagline changes, and keep the 1.91:1 shape that link previews expect.
+
 ## Accessibility
 
 - **`npm run a11y` runs axe in real Chrome** against the production build, at 375, 768 and 1280px, in light and dark, on the example offers, on a busy page (bundle controls on, four ranked offers, sorted) and with compact layout. It fails on any WCAG 2.x A/AA or best-practice violation, on an error thrown by the page, and on a run that could not finish. axe's "incomplete" results (checks it could not decide) are printed as notes, not failures. CI runs it as the `accessibility` job.
