@@ -137,6 +137,19 @@ describe('rectangleLayout', () => {
   })
 })
 
+describe('a seed that is huge, negative or not a number', () => {
+  // Ids come from saved data and shared links, which accept any positive whole number.
+  it.each([Infinity, 1e303, -7, Number.NaN])('still gives toppings for the seed %s', (seed) => {
+    for (const toppings of [
+      roundLayout(150, seed).toppings,
+      rectangleLayout(150, 75, seed).toppings,
+    ]) {
+      expect(toppings.length).toBeGreaterThan(0)
+      expect(toppings.every(({ x, y, r }) => [x, y, r].every(Number.isFinite))).toBe(true)
+    }
+  })
+})
+
 describe('what goes on a pizza', () => {
   const kindsOn = (seed: number): Set<ToppingKind> =>
     new Set(roundLayout(150, seed).toppings.map(({ kind }) => kind))

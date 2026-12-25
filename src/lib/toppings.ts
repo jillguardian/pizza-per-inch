@@ -22,6 +22,13 @@ export interface PizzaLayout {
   toppings: Topping[]
 }
 
+// A seed that is too big, negative or not a number would break the formulas below, so it is
+// reduced to a small whole number first. Ids come from saved data and shared links, which accept
+// any positive whole number.
+function usable(seed: number): number {
+  return Number.isFinite(seed) ? Math.abs(seed) % 65521 : 0
+}
+
 // A fixed number between 0 and 1 for each seed, piece and kind of variation.
 function unit(seed: number, piece: number, kind: number): number {
   const noise = Math.sin(seed * 74.7 + piece * 127.1 + kind * 311.7) * 43758.5453
@@ -76,7 +83,8 @@ function ringsFor(sizePx: number, seed: number): Ring[] {
   return [{ pieces: sizePx < 30 ? 3 : pick(seed, 13, [3, 4]), distance: 0.5, size: 0.19 }]
 }
 
-export function roundLayout(sizePx: number, seed: number): PizzaLayout {
+export function roundLayout(sizePx: number, rawSeed: number): PizzaLayout {
+  const seed = usable(rawSeed)
   const crust = Math.min(14, Math.max(2, sizePx * 0.1))
   const center = sizePx / 2
   const cheeseRadius = center - 0.5 - crust
@@ -101,7 +109,8 @@ export function roundLayout(sizePx: number, seed: number): PizzaLayout {
   return { crust, toppings }
 }
 
-export function rectangleLayout(widthPx: number, lengthPx: number, seed: number): PizzaLayout {
+export function rectangleLayout(widthPx: number, lengthPx: number, rawSeed: number): PizzaLayout {
+  const seed = usable(rawSeed)
   const short = Math.min(widthPx, lengthPx)
   const crust = Math.min(9, Math.max(2, short * 0.075))
   const cheeseWidth = widthPx - 2 * crust
