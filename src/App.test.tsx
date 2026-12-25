@@ -15,6 +15,14 @@ describe('App', () => {
     ).toBeTruthy()
   })
 
+  it('names the page in its heading, with a slice icon that screen readers skip', () => {
+    renderWithMantine(<App />)
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Pizza per Inch' })
+
+    expect(heading.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
+  })
+
   it('starts with two offers to compare', () => {
     renderWithMantine(<App />)
     expect(screen.getAllByLabelText('Name')).toHaveLength(2)
