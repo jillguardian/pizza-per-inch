@@ -32,18 +32,32 @@ import { outline, type SizeUnit } from './lib/pizza'
 import { serializeSaved, type SavedComparison } from './lib/saved'
 import { loadSaved, saveComparison } from './lib/savedStorage'
 
+// Opening a link counts as picking its currency, so whether it was picked says nothing about
+// whether two comparisons are the same.
+function sameComparison(a: SavedComparison, b: SavedComparison): boolean {
+  const picked = (saved: SavedComparison): string =>
+    serializeSaved({ ...saved, currencyChosen: true })
+  return picked(a) === picked(b)
+}
+
 function hasNothingToLose(own: SavedComparison, shared: SavedComparison): boolean {
-  return (
-    own.offers.length === 0 ||
-    areExampleOffers(own.offers) ||
-    serializeSaved(own) === serializeSaved(shared)
-  )
+  return own.offers.length === 0 || areExampleOffers(own.offers) || sameComparison(own, shared)
+}
+
+// Examples that were never touched are priced for a currency that was never picked, so they move
+// with it. Offers the visitor edited keep their numbers, because the visitor typed them.
+function startingOffers(saved: SavedComparison | null, currency: string): Offer[] {
+  if (saved === null) return exampleOffers(currency)
+  const untouched = !saved.currencyChosen && areExampleOffers(saved.offers)
+  return untouched ? exampleOffers(currency) : saved.offers
 }
 
 export default function App(): ReactElement {
   const [saved] = useState(() => loadSaved(isSupportedCurrency))
   // What a first visit starts with: the currency of where the device is, and examples to suit it.
   const [firstCurrency] = useState(() => detectCurrency(undefined, deviceTimeZone()) ?? 'USD')
+  // A currency that was never picked follows the device, so a wrong guess cannot stick.
+  const [startCurrency] = useState(() => (saved?.currencyChosen ? saved.currency : firstCurrency))
   const {
     offers,
     addOffer,
@@ -55,16 +69,17 @@ export default function App(): ReactElement {
     sortOffers,
     clearOffers,
     replaceOffers,
-  } = useOffers(saved?.offers ?? exampleOffers(firstCurrency))
-  const [currency, setCurrency] = useState(saved?.currency ?? firstCurrency)
+  } = useOffers(startingOffers(saved, startCurrency))
+  const [currencyChosen, setCurrencyChosen] = useState(saved?.currencyChosen ?? false)
+  const [currency, setCurrency] = useState(startCurrency)
   const [priceUnit, setPriceUnit] = useState<SizeUnit>(saved?.priceUnit ?? 'in')
   // Not saved or shared: the cards start in full on every visit.
   const [compact, setCompact] = useState(false)
   const [bundlesChosen, setBundlesChosen] = useState(saved?.bundlesChosen ?? false)
 
   useEffect(() => {
-    saveComparison({ offers, currency, priceUnit, bundlesChosen })
-  }, [offers, currency, priceUnit, bundlesChosen])
+    saveComparison({ offers, currency, currencyChosen, priceUnit, bundlesChosen })
+  }, [offers, currency, currencyChosen, priceUnit, bundlesChosen])
 
   const ranks = rankOffers(offers)
   const { message, announce } = useAnnouncer()
@@ -100,13 +115,24 @@ export default function App(): ReactElement {
     announce(OFFERS_CLEARED)
   }
 
-  const comparison: SavedComparison = { offers, currency, priceUnit, bundlesChosen }
+  const comparison: SavedComparison = {
+    offers,
+    currency,
+    currencyChosen,
+    priceUnit,
+    bundlesChosen,
+  }
   const link = useShareLink(comparison)
   const [sharedQuestion, setSharedQuestion] = useState<SharedLinkQuestion | null>(null)
 
+  function pickCurrency(code: string): void {
+    setCurrency(code)
+    setCurrencyChosen(true)
+  }
+
   function openShared(shared: SavedComparison): void {
     replaceOffers(shared.offers)
-    setCurrency(shared.currency)
+    pickCurrency(shared.currency)
     setPriceUnit(shared.priceUnit)
     setBundlesChosen(shared.bundlesChosen)
     setSharedQuestion(null)
@@ -175,7 +201,7 @@ export default function App(): ReactElement {
         <Toolbar
           currency={currency}
           priceUnit={priceUnit}
-          onCurrencyChange={setCurrency}
+          onCurrencyChange={pickCurrency}
           onPriceUnitChange={setPriceUnit}
           showBundles={showBundles}
           bundlesLocked={bundlesLocked}

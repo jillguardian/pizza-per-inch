@@ -23,6 +23,7 @@ const comparison: SavedComparison = {
     },
   ],
   currency: 'EUR',
+  currencyChosen: true,
   priceUnit: 'cm',
   bundlesChosen: true,
 }

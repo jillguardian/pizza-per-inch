@@ -21,6 +21,7 @@ const saved: SavedComparison = {
     },
   ],
   currency: 'EUR',
+  currencyChosen: true,
   priceUnit: 'cm',
   bundlesChosen: true,
 }
@@ -75,6 +76,14 @@ describe('saving and restoring a comparison', () => {
     expect(JSON.parse(serializeSaved(saved)).version).toBe(SAVED_VERSION)
   })
 
+  it('treats the currency as not picked when it was saved before the flag existed', () => {
+    const text = withEdit((data) => {
+      delete data.currencyChosen
+    })
+
+    expect(parseSaved(text, knownCurrency)).toEqual({ ...saved, currencyChosen: false })
+  })
+
   it('ignores fields it does not know, without keeping them', () => {
     const text = withEdit((data) => {
       data.zzUnknown = 'x'
@@ -115,6 +124,7 @@ describe('falling back when the saved data cannot be trusted', () => {
     ['a currency that is not text', ['currency'], 5],
     ['an unknown price unit', ['priceUnit'], 'ft'],
     ['a bundles flag that is not true or false', ['bundlesChosen'], 'yes'],
+    ['a currency flag that is not true or false', ['currencyChosen'], 'yes'],
     ['an offer that is not an object', ['offers'], [1]],
     ['an offer id that is not a whole number', ['offers', 0, 'id'], 1.5],
     ['an offer id of zero', ['offers', 0, 'id'], 0],
