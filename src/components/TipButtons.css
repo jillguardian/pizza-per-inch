@@ -44,11 +44,12 @@
   height: 20px;
 }
 
-/* The QR code needs a light margin around it to be read, so it keeps one in dark mode too. */
+/* Each line of thanks on its own row. */
 .tip-thanks span {
   display: block;
 }
 
+/* The QR code needs a light margin around it to be read, so it keeps one in dark mode too. */
 .tip-gcash-qr {
   display: block;
   width: 100%;
