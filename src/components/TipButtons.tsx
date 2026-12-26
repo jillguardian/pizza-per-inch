@@ -10,6 +10,8 @@ import './TipButtons.css'
 // is requested from Ko-fi before a visitor asks for it.
 const KOFI_PAGE = 'https://ko-fi.com/jillguardian'
 const KOFI_PANEL = `${KOFI_PAGE}/?hidefeed=true&widget=true&embed=true&preview=true`
+// Set by hand against Ko-fi's panel, because Ko-fi refuses automated browsers and a script cannot
+// measure it. The frame's padding (see TipButtons.css) comes on top.
 const KOFI_PANEL_HEIGHT = 580
 
 // Two lines, one under the other. Thanks for considering a tip, not for tipping: nobody has tipped yet.
