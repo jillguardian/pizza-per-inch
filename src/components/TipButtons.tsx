@@ -12,7 +12,8 @@ const KOFI_PAGE = 'https://ko-fi.com/jillguardian'
 const KOFI_PANEL = `${KOFI_PAGE}/?hidefeed=true&widget=true&embed=true&preview=true`
 const KOFI_PANEL_HEIGHT = 560
 
-const THANKS = 'Thanks for even thinking about it!'
+// Two lines, one under the other. Thanks for considering a tip, not for tipping: nobody has tipped yet.
+const THANKS = ['Your support means a lot.', 'Thanks for even thinking about it!']
 
 // The account name as GCash itself shows it to someone who scans the code, so a tipper can tell it
 // is the right account before they pay. It is masked by GCash, and nothing else about the account
@@ -63,7 +64,11 @@ export function TipButtons(): ReactElement {
         closeButtonProps={CLOSE_BUTTON}
         centered
       >
-        <Text mb="xs">{THANKS}</Text>
+        <Text mb="xs" className="tip-thanks">
+          {THANKS.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </Text>
         <iframe
           src={KOFI_PANEL}
           title="Tip with Ko-fi"
@@ -86,7 +91,11 @@ export function TipButtons(): ReactElement {
         closeButtonProps={CLOSE_BUTTON}
         centered
       >
-        <Text mb="xs">{THANKS}</Text>
+        <Text mb="xs" className="tip-thanks">
+          {THANKS.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </Text>
         <img src={gcashQr} alt="GCash QR code for tips" className="tip-gcash-qr" />
         <Text fw={600} mt="sm">
           {GCASH_ACCOUNT_NAME}

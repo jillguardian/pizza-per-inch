@@ -30,6 +30,7 @@ describe('TipButtons', () => {
 
     const link = within(dialog).getByRole('link', { name: /ko-fi\.com\/jillguardian/ })
 
+    expect(within(dialog).getByText('Your support means a lot.')).toBeTruthy()
     expect(within(dialog).getByText('Thanks for even thinking about it!')).toBeTruthy()
     expect(link.getAttribute('href')).toBe('https://ko-fi.com/jillguardian')
     expect(link.getAttribute('target')).toBe('_blank')
@@ -56,6 +57,7 @@ describe('TipButtons', () => {
     expect(within(dialog).getByRole('img', { name: 'GCash QR code for tips' })).toBeTruthy()
     expect(within(dialog).getByText(/Scan this with GCash/)).toBeTruthy()
     expect(within(dialog).getByText('AN***A G.')).toBeTruthy()
+    expect(within(dialog).getByText('Your support means a lot.')).toBeTruthy()
     expect(within(dialog).getByText('Thanks for even thinking about it!')).toBeTruthy()
   })
 

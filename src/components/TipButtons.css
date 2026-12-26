@@ -45,6 +45,10 @@
 }
 
 /* The QR code needs a light margin around it to be read, so it keeps one in dark mode too. */
+.tip-thanks span {
+  display: block;
+}
+
 .tip-gcash-qr {
   display: block;
   width: 100%;
