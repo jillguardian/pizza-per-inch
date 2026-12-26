@@ -23,6 +23,20 @@ describe('TipButtons', () => {
     expect(frame.getAttribute('src')).toMatch(/^https:\/\/ko-fi\.com\/jillguardian\/\?/)
   })
 
+  it('thanks the visitor, and links to the Ko-fi page in a new tab in case the panel does not load', async () => {
+    renderWithMantine(<TipButtons />)
+    await userEvent.click(screen.getByRole('button', { name: 'Tip with Ko-fi' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Tip with Ko-fi' })
+
+    const link = within(dialog).getByRole('link', { name: /ko-fi\.com\/jillguardian/ })
+
+    expect(within(dialog).getByText('Thank you for the support!')).toBeTruthy()
+    expect(link.getAttribute('href')).toBe('https://ko-fi.com/jillguardian')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toContain('noopener')
+    expect(link.textContent).toContain('opens in a new tab')
+  })
+
   it('takes Ko-fi off the page again when its modal is closed', async () => {
     renderWithMantine(<TipButtons />)
     await userEvent.click(screen.getByRole('button', { name: 'Tip with Ko-fi' }))
@@ -42,6 +56,7 @@ describe('TipButtons', () => {
     expect(within(dialog).getByRole('img', { name: 'GCash QR code for tips' })).toBeTruthy()
     expect(within(dialog).getByText(/Scan this with GCash/)).toBeTruthy()
     expect(within(dialog).getByText('AN***A G.')).toBeTruthy()
+    expect(within(dialog).getByText('Thank you for the support!')).toBeTruthy()
   })
 
   it.each(['Tip with Ko-fi', 'Tip with GCash'])(

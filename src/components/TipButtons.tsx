@@ -1,4 +1,4 @@
-import { Button, Modal, Text } from '@mantine/core'
+import { Anchor, Button, Modal, Text, VisuallyHidden } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import type { ReactElement } from 'react'
 import gcashLogo from '../assets/gcash-logo.svg'
@@ -8,9 +8,11 @@ import './TipButtons.css'
 
 // Ko-fi's own embed of the tip page. It is only put on the page when its modal is open, so nothing
 // is requested from Ko-fi before a visitor asks for it.
-const KOFI_PANEL =
-  'https://ko-fi.com/jillguardian/?hidefeed=true&widget=true&embed=true&preview=true'
+const KOFI_PAGE = 'https://ko-fi.com/jillguardian'
+const KOFI_PANEL = `${KOFI_PAGE}/?hidefeed=true&widget=true&embed=true&preview=true`
 const KOFI_PANEL_HEIGHT = 560
+
+const THANKS = 'Thank you for the support!'
 
 // The account name as GCash itself shows it to someone who scans the code, so a tipper can tell it
 // is the right account before they pay. It is masked by GCash, and nothing else about the account
@@ -61,12 +63,22 @@ export function TipButtons(): ReactElement {
         closeButtonProps={CLOSE_BUTTON}
         centered
       >
+        <Text ta="center" mb="xs">
+          {THANKS}
+        </Text>
         <iframe
           src={KOFI_PANEL}
           title="Tip with Ko-fi"
           className="tip-kofi-panel"
           height={KOFI_PANEL_HEIGHT}
         />
+        <Text ta="center" c="dimmed" mt="xs">
+          Panel not loading?{' '}
+          <Anchor href={KOFI_PAGE} target="_blank" rel="noopener noreferrer">
+            ko-fi.com/jillguardian
+            <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
+          </Anchor>
+        </Text>
       </Modal>
 
       <Modal
@@ -76,6 +88,9 @@ export function TipButtons(): ReactElement {
         closeButtonProps={CLOSE_BUTTON}
         centered
       >
+        <Text ta="center" mb="xs">
+          {THANKS}
+        </Text>
         <img src={gcashQr} alt="GCash QR code for tips" className="tip-gcash-qr" />
         <Text ta="center" fw={600} mt="sm">
           {GCASH_ACCOUNT_NAME}
