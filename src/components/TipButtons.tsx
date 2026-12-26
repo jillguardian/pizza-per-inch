@@ -14,7 +14,8 @@ const KOFI_PANEL = `${KOFI_PAGE}/?hidefeed=true&widget=true&embed=true&preview=t
 // measure it. The frame's padding (see TipButtons.css) comes on top.
 const KOFI_PANEL_HEIGHT = 580
 
-// Two lines, one under the other. Thanks for considering a tip, not for tipping: nobody has tipped yet.
+// Two lines, one under the other. Thanks for considering a tip, not for tipping: nobody has
+// tipped yet.
 const THANKS = ['Your support means a lot.', 'Thanks for even thinking about it!']
 
 function Thanks(): ReactElement {
