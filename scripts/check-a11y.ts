@@ -6,20 +6,28 @@ import { preview } from 'vite'
 
 // Runs axe in real Chrome against the production build, at three widths, in light and dark mode,
 // with the example offers, with a busy page (bundle controls on, four ranked offers, sorted) and
-// with a price and a diameter left empty (the error messages), and with compact layout.
+// with a price and a diameter left empty (the error messages), with compact layout, and with each
+// of the two tip modals open.
 // Real Chrome is used because color contrast cannot be measured in jsdom. Fails on any violation,
 // on an error thrown by the page, and on a run that could not finish. Prints axe's "incomplete"
 // results as notes, because those need a human look. One more run asks Chrome for reduced motion
 // and fails if anything still has a transition or animation. A last run checks that focusing a
 // pinned control does not scroll the page, and one that locking the deals switch (an offer gets
 // a second pizza) moves nothing, and one that the longest values the inputs allow keep each result
-// on one line, and one that Tab never leaves a focused field under Ko-fi's floating button. Run it
+// on one line, and one that Tab never leaves a focused field under the floating tip buttons. Run it
 // with `npm run a11y`.
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
 const WIDTHS = [375, 768, 1280]
 const SCHEMES = ['light', 'dark'] as const
-const STATES = ['example offers', 'busy page', 'missing values', 'compact layout'] as const
+const STATES = [
+  'example offers',
+  'busy page',
+  'missing values',
+  'compact layout',
+  'ko-fi modal',
+  'gcash modal',
+] as const
 const PRICES = ['9', '18', '12', '30']
 
 // Mantine fades some colors over 0.1 s. Switching that off means axe never measures a color
@@ -86,27 +94,13 @@ async function makeCompact(page: Page): Promise<void> {
   await page.getByRole('switch', { name: 'Compact layout' }).check()
 }
 
-// Ko-fi's floating button appears once the page is idle, which is after the page has loaded, so a
-// run that is about it, or that scans the page, has to wait for it. The button counts as there once
-// its frame has settled at full size (it first shows a few pixels tall, then grows to 65px, or 50px
-// on a phone) and has the name KofiWidget gives it. Ko-fi is not ours: when it cannot be reached
-// the run goes on without it, and says so.
-const KOFI_FRAME = 'iframe.floatingchat-container, iframe.floatingchat-container-mobi'
-const KOFI_WAIT_MS = 15_000
-const KOFI_MIN_HEIGHT = 40
-
-async function waitForKofi(page: Page): Promise<boolean> {
-  const ready = `[...document.querySelectorAll('${KOFI_FRAME}')].some((f) => f.getBoundingClientRect().height >= ${KOFI_MIN_HEIGHT} && f.title !== '')`
-  try {
-    await page.waitForFunction(ready, undefined, { timeout: KOFI_WAIT_MS })
-    return true
-  } catch {
-    return false
-  }
+// The tip buttons open a modal each. Ko-fi's panel is not loaded for the check (it needs the network,
+// and axe cannot see inside it): the frame is there, with its title, and that is what is checked.
+async function openTipModal(page: Page, name: 'Tip with Ko-fi' | 'Tip with GCash'): Promise<void> {
+  await page.getByRole('button', { name }).click()
+  await page.getByRole('dialog', { name }).waitFor()
+  await page.waitForTimeout(400)
 }
-
-const noKofi = (where: string): string =>
-  `Ko-fi's button did not load within ${KOFI_WAIT_MS / 1000}s, so it was not checked (${where})`
 
 // A price and a diameter left empty, so the error messages and the "what is missing" line are on
 // the page and axe measures their contrast.
@@ -130,16 +124,18 @@ async function scan(
   const where = `${colorScheme}, ${width}px, ${state}`
   const context = await browser.newContext({ colorScheme, viewport: { width, height: 900 } })
   try {
+    await context.route(/ko-fi\.com/, (route) => route.abort())
     const page = await context.newPage()
     const pageErrors: string[] = []
     page.on('pageerror', (error) => pageErrors.push(error.message))
     await page.goto(url)
     await page.waitForSelector('h1')
-    const kofiNotes = (await waitForKofi(page)) ? [] : [noKofi(where)]
     await page.addStyleTag({ content: NO_MOTION })
     if (state === 'busy page') await makeBusy(page)
     if (state === 'missing values') await showMissingValues(page)
     if (state === 'compact layout') await makeCompact(page)
+    if (state === 'ko-fi modal') await openTipModal(page, 'Tip with Ko-fi')
+    if (state === 'gcash modal') await openTipModal(page, 'Tip with GCash')
     await page.mouse.move(0, 0)
     await page.addScriptTag({ content: axeSource })
     const options = JSON.stringify({ runOnly: { type: 'tag', values: AXE_TAGS } })
@@ -158,7 +154,6 @@ async function scan(
         ...violations,
       ],
       notes: [
-        ...kofiNotes,
         ...result.incomplete.map(
           (item) => `${item.id} on ${item.nodes.length} element(s) needs a human look (${where})`,
         ),
@@ -258,51 +253,47 @@ async function scanFocusScroll(browser: Browser, url: string): Promise<Scan> {
   return { failures, notes: [] }
 }
 
-// The widths that are checked for Ko-fi's button: a phone, where it is smallest and the cards are
-// widest, and a desktop. Both are measured with the page 700px tall.
-const KOFI_WIDTHS = [375, 1280]
+// The widths that are checked for the tip buttons: a phone, where the cards are widest, and a
+// desktop. Both are measured with the page 700px tall.
+const TIP_WIDTHS = [375, 1280]
 const MAX_TABS = 200
 
-// Ko-fi's floating button sits over the bottom left of the screen, so a field that gets keyboard
-// focus there must be scrolled clear of it, or a keyboard user cannot see what they type. Tabs
-// through the busy page, from the top to Ko-fi's own button (which comes last), and fails for any
-// focused control whose box overlaps the button's frame.
-async function scanKofiFocus(browser: Browser, url: string): Promise<Scan> {
+// The tip buttons float over the bottom left of the screen, so a field that gets keyboard focus
+// there must be scrolled clear of them, or a keyboard user cannot see what they type. Tabs through
+// the busy page, from the top to the tip buttons (which come last), and fails for any focused
+// control whose box overlaps them.
+async function scanTipFocus(browser: Browser, url: string): Promise<Scan> {
   const failures: string[] = []
-  const notes: string[] = []
-  for (const width of KOFI_WIDTHS) {
-    const where = `Ko-fi button, ${width}px, busy page`
+  for (const width of TIP_WIDTHS) {
+    const where = `tip buttons, ${width}px, busy page`
     const context = await browser.newContext({ viewport: { width, height: 700 } })
     try {
       const page = await context.newPage()
       await page.goto(url)
       await page.waitForSelector('h1')
-      if (!(await waitForKofi(page))) {
-        notes.push(noKofi(where))
-        continue
-      }
       await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' })
       await makeBusy(page)
       const covered = new Set<string>()
-      let reachedKofi = false
-      for (let press = 0; press < MAX_TABS && !reachedKofi; press++) {
+      let reachedButtons = false
+      for (let press = 0; press < MAX_TABS && !reachedButtons; press++) {
         await page.keyboard.press('Tab')
         const found = (await page.evaluate(`(() => {
           const el = document.activeElement
           if (!el || el === document.body) return { kind: 'none' }
-          if (el.tagName === 'IFRAME') return { kind: 'kofi' }
+          if (el.closest('.tip-buttons')) return { kind: 'tip' }
           const box = el.getBoundingClientRect()
-          const frame = [...document.querySelectorAll('${KOFI_FRAME}')].map((f) => f.getBoundingClientRect()).find((r) => r.height >= ${KOFI_MIN_HEIGHT})
-          const overlaps = frame && box.left < frame.right && box.right > frame.left && box.top < frame.bottom && box.bottom > frame.top
+          const tips = document.querySelector('.tip-buttons').getBoundingClientRect()
+          const overlaps = box.left < tips.right && box.right > tips.left && box.top < tips.bottom && box.bottom > tips.top
           const name = el.getAttribute('aria-label') || el.labels?.[0]?.textContent || el.textContent || el.id
           return { kind: overlaps ? 'covered' : 'clear', name: el.tagName.toLowerCase() + ' "' + String(name).trim().slice(0, 30) + '"' }
         })()`)) as { kind: string; name?: string }
-        if (found.kind === 'kofi') reachedKofi = true
+        if (found.kind === 'tip') reachedButtons = true
         if (found.kind === 'covered' && found.name) covered.add(found.name)
       }
-      if (!reachedKofi) throw new Error(`Tab never reached Ko-fi's button in ${MAX_TABS} presses.`)
+      if (!reachedButtons)
+        throw new Error(`Tab never reached the tip buttons in ${MAX_TABS} presses.`)
       for (const name of covered) {
-        failures.push(`[Ko-fi button] ${where}: ${name} is under the button when it has focus`)
+        failures.push(`[tip buttons] ${where}: ${name} is under the buttons when it has focus`)
       }
     } catch (error) {
       const message = error instanceof Error ? error.message.split('\n')[0] : String(error)
@@ -311,7 +302,7 @@ async function scanKofiFocus(browser: Browser, url: string): Promise<Scan> {
       await context.close()
     }
   }
-  return { failures, notes }
+  return { failures, notes: [] }
 }
 
 // While an offer has several pizzas the deals switch is locked on and says so. That must not change
@@ -574,10 +565,9 @@ async function main(): Promise<void> {
     const long = await scanLongValues(browser, url)
     failures.push(...long.failures)
     runs += LONG_VALUE_WIDTHS.length * EXTREMES.length
-    const kofi = await scanKofiFocus(browser, url)
-    failures.push(...kofi.failures)
-    notes.push(...kofi.notes)
-    runs += KOFI_WIDTHS.length
+    const tips = await scanTipFocus(browser, url)
+    failures.push(...tips.failures)
+    runs += TIP_WIDTHS.length
   } finally {
     await browser.close()
     await server.close()
@@ -591,7 +581,7 @@ async function main(): Promise<void> {
     return
   }
   write(
-    `No problems in ${runs} runs: axe at ${WIDTHS.join(', ')} px in light and dark, nothing moves with reduced motion, focusing a pinned control does not scroll the page, locking the deals switch or flagging an empty field moves nothing, the header band covers the top once scrolled, the longest values keep each result on one line, and Tab never leaves a focused field under Ko-fi's button.`,
+    `No problems in ${runs} runs: axe at ${WIDTHS.join(', ')} px in light and dark, nothing moves with reduced motion, focusing a pinned control does not scroll the page, locking the deals switch or flagging an empty field moves nothing, the header band covers the top once scrolled, the longest values keep each result on one line, and Tab never leaves a focused field under the tip buttons.`,
   )
 }
 
