@@ -12,7 +12,7 @@ const KOFI_PAGE = 'https://ko-fi.com/jillguardian'
 const KOFI_PANEL = `${KOFI_PAGE}/?hidefeed=true&widget=true&embed=true&preview=true`
 const KOFI_PANEL_HEIGHT = 560
 
-const THANKS = 'Thank you for the support!'
+const THANKS = 'Thanks for even thinking about it!'
 
 // The account name as GCash itself shows it to someone who scans the code, so a tipper can tell it
 // is the right account before they pay. It is masked by GCash, and nothing else about the account
