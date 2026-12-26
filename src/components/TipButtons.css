@@ -59,10 +59,18 @@
   background-color: var(--mantine-color-white);
 }
 
+/* Ko-fi's page draws a shadow around its panel right up to its own edge, and a frame cuts it off
+   there. A few pixels of padding on a soft background, as in Ko-fi's own embed code, leave the
+   shadow room. The padding is outside the frame's content, so the panel keeps its full height. */
 .tip-kofi-panel {
+  --tip-panel-padding: 4px;
+
   display: block;
-  width: 100%;
+  box-sizing: content-box;
+  width: calc(100% - 2 * var(--tip-panel-padding));
+  padding: var(--tip-panel-padding);
   border: 0;
+  background-color: var(--mantine-color-default-hover);
 }
 
 /* The last card stops above the buttons, and a field that gets keyboard focus is scrolled clear of
