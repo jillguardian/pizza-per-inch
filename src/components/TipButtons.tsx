@@ -63,9 +63,7 @@ export function TipButtons(): ReactElement {
         closeButtonProps={CLOSE_BUTTON}
         centered
       >
-        <Text ta="center" mb="xs">
-          {THANKS}
-        </Text>
+        <Text mb="xs">{THANKS}</Text>
         <iframe
           src={KOFI_PANEL}
           title="Tip with Ko-fi"
@@ -88,16 +86,12 @@ export function TipButtons(): ReactElement {
         closeButtonProps={CLOSE_BUTTON}
         centered
       >
-        <Text ta="center" mb="xs">
-          {THANKS}
-        </Text>
+        <Text mb="xs">{THANKS}</Text>
         <img src={gcashQr} alt="GCash QR code for tips" className="tip-gcash-qr" />
-        <Text ta="center" fw={600} mt="sm">
+        <Text fw={600} mt="sm">
           {GCASH_ACCOUNT_NAME}
         </Text>
-        <Text ta="center" c="dimmed">
-          Scan this with GCash. Transfer fees may apply.
-        </Text>
+        <Text c="dimmed">Scan this with GCash. Transfer fees may apply.</Text>
       </Modal>
     </>
   )
