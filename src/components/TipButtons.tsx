@@ -10,7 +10,7 @@ import './TipButtons.css'
 // is requested from Ko-fi before a visitor asks for it.
 const KOFI_PAGE = 'https://ko-fi.com/jillguardian'
 const KOFI_PANEL = `${KOFI_PAGE}/?hidefeed=true&widget=true&embed=true&preview=true`
-const KOFI_PANEL_HEIGHT = 560
+const KOFI_PANEL_HEIGHT = 580
 
 // Two lines, one under the other. Thanks for considering a tip, not for tipping: nobody has tipped yet.
 const THANKS = ['Your support means a lot.', 'Thanks for even thinking about it!']
