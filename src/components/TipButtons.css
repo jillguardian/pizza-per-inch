@@ -1,0 +1,74 @@
+/* Two buttons, one above the other, at the bottom left. Above the pinned bar and the cards, below
+   Mantine's modals (200). */
+.tip-buttons {
+  --tip-button-height: 36px;
+  --tip-gap: var(--mantine-spacing-xs);
+  --tip-offset: 16px;
+
+  position: fixed;
+  bottom: var(--tip-offset);
+  left: var(--tip-offset);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--tip-gap);
+}
+
+.tip-buttons .mantine-Button-root {
+  height: var(--tip-button-height);
+  box-shadow: var(--mantine-shadow-md);
+}
+
+/* The logos are drawn for a white background, so the buttons are white in light and in dark. */
+.tip-button {
+  background-color: var(--mantine-color-white);
+  color: var(--mantine-color-black);
+}
+
+.tip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tip-logo {
+  display: block;
+}
+
+.tip-logo-gcash {
+  height: 16px;
+}
+
+.tip-logo-kofi {
+  height: 20px;
+}
+
+/* The QR code needs a light margin around it to be read, so it keeps one in dark mode too. */
+.tip-gcash-qr {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin-inline: auto;
+  padding: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--mantine-color-white);
+}
+
+.tip-kofi-panel {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+/* The last card stops above the buttons, and a field that gets keyboard focus is scrolled clear of
+   them, like the pinned bar at the top. */
+html {
+  --tip-clearance: calc(2 * 36px + var(--mantine-spacing-xs) + 16px + var(--mantine-spacing-md));
+
+  scroll-padding-bottom: var(--tip-clearance);
+}
+
+.page {
+  padding-bottom: var(--tip-clearance);
+}

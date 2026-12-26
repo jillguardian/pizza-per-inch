@@ -13,7 +13,7 @@ Compare pizza prices by cost per square inch (or cm²). Enter each pizza's diame
 - Remembers your comparison in this browser. It stays on your device: nothing is sent anywhere.
 - Share a comparison with a link. The offers travel inside the link, and nothing is stored on a server.
 - A preview card when a link to the page is shared in a chat or on social media
-- A "Leave a tip" button on Ko-fi. Its script loads from Ko-fi once the page is idle.
+- Two floating tip buttons, for Ko-fi and GCash. Each opens a modal: Ko-fi's tip panel, or a GCash QR code. Nothing is loaded from Ko-fi until its button is used.
 
 ## Tech stack
 

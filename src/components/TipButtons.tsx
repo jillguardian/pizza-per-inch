@@ -1,0 +1,89 @@
+import { Button, Modal, Text } from '@mantine/core'
+import { useDisclosure } from '@mantine/hooks'
+import type { ReactElement } from 'react'
+import gcashLogo from '../assets/gcash-logo.svg'
+import gcashQr from '../assets/gcash-qr.png'
+import kofiLogo from '../assets/kofi-logo.png'
+import './TipButtons.css'
+
+// Ko-fi's own embed of the tip page. It is only put on the page when its modal is open, so nothing
+// is requested from Ko-fi before a visitor asks for it.
+const KOFI_PANEL =
+  'https://ko-fi.com/jillguardian/?hidefeed=true&widget=true&embed=true&preview=true'
+const KOFI_PANEL_HEIGHT = 560
+
+// The account name as GCash itself shows it to someone who scans the code, so a tipper can tell it
+// is the right account before they pay. It is masked by GCash, and nothing else about the account
+// is shown.
+const GCASH_ACCOUNT_NAME = 'AN***A G.'
+
+// Mantine's close button has no name of its own, so a screen reader would only say "button".
+const CLOSE_BUTTON = { 'aria-label': 'Close' }
+
+// Two floating buttons, one above the other, that each open a way to leave a tip in a modal.
+export function TipButtons(): ReactElement {
+  const [kofiOpened, kofi] = useDisclosure(false)
+  const [gcashOpened, gcash] = useDisclosure(false)
+
+  return (
+    <>
+      <div className="tip-buttons">
+        <Button
+          variant="default"
+          radius="xl"
+          className="tip-button"
+          onClick={kofi.open}
+          aria-label="Tip with Ko-fi"
+        >
+          <span className="tip-label">
+            Tip with
+            <img src={kofiLogo} alt="" className="tip-logo tip-logo-kofi" />
+          </span>
+        </Button>
+        <Button
+          variant="default"
+          radius="xl"
+          className="tip-button"
+          onClick={gcash.open}
+          aria-label="Tip with GCash"
+        >
+          <span className="tip-label">
+            Tip with
+            <img src={gcashLogo} alt="" className="tip-logo tip-logo-gcash" />
+          </span>
+        </Button>
+      </div>
+
+      <Modal
+        opened={kofiOpened}
+        onClose={kofi.close}
+        title="Tip with Ko-fi"
+        closeButtonProps={CLOSE_BUTTON}
+        centered
+      >
+        <iframe
+          src={KOFI_PANEL}
+          title="Tip with Ko-fi"
+          className="tip-kofi-panel"
+          height={KOFI_PANEL_HEIGHT}
+        />
+      </Modal>
+
+      <Modal
+        opened={gcashOpened}
+        onClose={gcash.close}
+        title="Tip with GCash"
+        closeButtonProps={CLOSE_BUTTON}
+        centered
+      >
+        <img src={gcashQr} alt="GCash QR code for tips" className="tip-gcash-qr" />
+        <Text ta="center" fw={600} mt="sm">
+          {GCASH_ACCOUNT_NAME}
+        </Text>
+        <Text ta="center" c="dimmed">
+          Scan this with GCash. Transfer fees may apply.
+        </Text>
+      </Modal>
+    </>
+  )
+}

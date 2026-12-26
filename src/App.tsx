@@ -3,12 +3,12 @@ import { useEffect, useRef, useState, type ReactElement } from 'react'
 import './App.css'
 import { ColorSchemeToggle } from './components/ColorSchemeToggle'
 import { ADD_OFFER_ID, offerNameId } from './components/focusIds'
-import { KofiWidget } from './components/KofiWidget'
 import { LiveRegion } from './components/LiveRegion'
 import { OfferCard } from './components/OfferCard'
 import { PizzaSliceIcon } from './components/PizzaSliceIcon'
 import { ProjectLinks } from './components/ProjectLinks'
 import { SharedLinkDialog, type SharedLinkQuestion } from './components/SharedLinkDialog'
+import { TipButtons } from './components/TipButtons'
 import { Toolbar } from './components/Toolbar'
 import { useAnnouncer } from './hooks/useAnnouncer'
 import { useBestValueAnnouncement } from './hooks/useBestValueAnnouncement'
@@ -180,7 +180,6 @@ export default function App(): ReactElement {
   return (
     <Container component="main" size="lg" pt="md" className="page">
       <LiveRegion message={message} />
-      <KofiWidget />
       <div className="header-band" aria-hidden="true" />
       <div className="page-actions">
         <div className="page-actions-group">
@@ -246,6 +245,7 @@ export default function App(): ReactElement {
         onReplace={openShared}
         onClose={() => setSharedQuestion(null)}
       />
+      <TipButtons />
     </Container>
   )
 }
