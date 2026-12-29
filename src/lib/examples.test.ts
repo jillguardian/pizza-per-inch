@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { isSupportedCurrency, REGION_CURRENCY } from './currencies'
 import { areExampleOffers, EXAMPLE_PRICES, exampleOffers } from './examples'
-import { rankOffers } from './offer'
+import { pricePerSquareUnit, rankOffers } from './offer'
+import page from '../../index.html?raw'
 
 const TABLE = Object.entries(EXAMPLE_PRICES)
 
@@ -84,5 +85,18 @@ describe('areExampleOffers', () => {
 
   it('does not count an empty list as the examples', () => {
     expect(areExampleOffers([])).toBe(false)
+  })
+})
+
+// The link preview image is drawn outside the repo from the PHP examples, and its alt text repeats
+// the figures. The alt text is the part a test can see, so it must change with the examples.
+describe('the link preview', () => {
+  it('describes the prices and the prices per inch of the PHP example offers', () => {
+    const alt = /property="og:image:alt"\s+content="([^"]*)"/.exec(page)?.[1] ?? ''
+
+    for (const offer of exampleOffers('PHP')) {
+      expect(alt).toContain(`PHP ${offer.price}`)
+      expect(alt).toContain(`PHP ${pricePerSquareUnit(offer, 'in')?.toFixed(4)}`)
+    }
   })
 })
