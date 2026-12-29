@@ -90,7 +90,7 @@ Rules for working in this repo, and why they exist. Add new ones here, not in `C
 - **The pizzas on the cards are drawn in the browser** (`PizzaVisual.tsx`), as SVG shapes from the pizza's size, so they scale and change as you type. They are flat colors with no outline, so they look right on a light and on a dark card, and their colors are not in the theme.
 - **Each pizza has its own toppings, and keeps them.** `src/lib/toppings.ts` makes the layout from a seed, which the card builds from the offer id and the pizza id. The same seed always gives the same pizza, so a pizza looks the same after an edit, a reload or a shared link. "Random" here never means different on every render: that would reshuffle the toppings as you type.
 - **The toppings sit on a pattern, not at random spots:** rings on a round pizza, rows offset by half a piece on a rectangle. The seed changes the angle, how many pieces there are, their sizes and kinds (pepperoni, olives, pepper rings, mushrooms). That is why they cannot overlap or leave the cheese at any size, and the tests check it for many seeds. Changing the pattern changes how every saved pizza looks.
-- **The favicon, the header icon and the preview image are one design in three places:** a slice of pepperoni pizza, and a pizza with two price tags. The favicon (`public/favicon.svg`) and the header icon are two copies of the same drawing, and a test fails if they drift apart.
+- **The favicon and the header icon are one design in two places:** a slice of pepperoni pizza. The favicon (`public/favicon.svg`) and the header icon are two copies of the same drawing, and a test fails if they drift apart. The link preview image is a different picture (see Search and link previews).
 
 ## Search and link previews
 
