@@ -16,7 +16,8 @@ Static React/TypeScript app that compares pizza prices per area. No backend.
 - `src/lib/`: pure logic with colocated tests: `pizza.ts` (one pizza: sizes, shape, area), `offer.ts` (an offer's price per area and ranking), `currencies.ts`
 - `src/components/`: React components, built with Mantine (`PizzaVisual.tsx` is plain SVG drawn to scale)
 - `src/test/`: test setup (jsdom polyfills for Mantine) and `renderWithMantine`, which component tests must use
-- `src/App.tsx`: state and page layout
+- `src/hooks/`: React hooks, with colocated tests: `useComparison.ts` holds the comparison being built (offers, currency, price unit, deals) and saves it
+- `src/App.tsx`: page layout and wiring (focus, announcements, shared links)
 
 ## Conventions
 
