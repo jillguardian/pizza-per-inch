@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   createOffer,
   isBundle,
+  largestSizeInches,
   offerArea,
   pricePerSquareUnit,
   rankOffers,
@@ -215,5 +216,22 @@ describe('sortByRank', () => {
     const offers = [offer(1, 20, round(10)), offer(2, 9, round(10))]
     sortByRank(offers)
     expect(ids(offers)).toEqual([1, 2])
+  })
+})
+
+describe('largestSizeInches', () => {
+  it('is the longest side of any pizza, whatever its shape', () => {
+    const offers = [offer(1, 20, round(10)), offer(2, 30, sheet(8, 18), round(12))]
+
+    expect(largestSizeInches(offers)).toBe(18)
+  })
+
+  it('counts every size in inches', () => {
+    expect(largestSizeInches([offer(1, 20, round(30, 'cm'))])).toBeCloseTo(11.811, 3)
+  })
+
+  it('is 0 when there are no offers or no pizzas', () => {
+    expect(largestSizeInches([])).toBe(0)
+    expect(largestSizeInches([offer(1, 20)])).toBe(0)
   })
 })

@@ -5,7 +5,7 @@ import { createPizza, type Pizza } from '../lib/pizza'
 
 type OfferChanges = Partial<Pick<Offer, 'name' | 'notes' | 'price'>>
 
-interface UseOffers {
+export interface UseOffers {
   offers: Offer[]
   addOffer: () => void
   updateOffer: (id: number, changes: OfferChanges) => void
