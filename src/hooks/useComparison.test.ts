@@ -37,6 +37,12 @@ describe('useComparison', () => {
     expect(loadSaved(anyCurrency)?.priceUnit).toBe('cm')
   })
 
+  it('only replaces the offers together with the settings', () => {
+    const { result } = renderHook(() => useComparison())
+
+    expect(result.current).not.toHaveProperty('replaceOffers')
+  })
+
   it('replaces the offers and the settings with a shared comparison, and counts its currency as picked', () => {
     const { result } = renderHook(() => useComparison())
     const shared = {

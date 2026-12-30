@@ -15,7 +15,7 @@ function startingOffers(saved: SavedComparison | null, currency: string): Offer[
   return untouched ? exampleOffers(currency) : saved.offers
 }
 
-interface UseComparison extends UseOffers {
+interface UseComparison extends Omit<UseOffers, 'replaceOffers'> {
   comparison: SavedComparison
   currency: string
   priceUnit: SizeUnit
@@ -34,12 +34,12 @@ export function useComparison(): UseComparison {
   const [firstCurrency] = useState(() => detectCurrency(undefined, deviceTimeZone()) ?? 'USD')
   // A currency that was never picked follows the device, so a wrong guess cannot stick.
   const [startCurrency] = useState(() => (saved?.currencyChosen ? saved.currency : firstCurrency))
-  const offerActions = useOffers(startingOffers(saved, startCurrency))
+  const { replaceOffers, ...offerActions } = useOffers(startingOffers(saved, startCurrency))
   const [currencyChosen, setCurrencyChosen] = useState(saved?.currencyChosen ?? false)
   const [currency, setCurrency] = useState(startCurrency)
   const [priceUnit, setPriceUnit] = useState<SizeUnit>(saved?.priceUnit ?? 'in')
   const [bundlesChosen, setBundlesChosen] = useState(saved?.bundlesChosen ?? false)
-  const { offers, replaceOffers } = offerActions
+  const { offers } = offerActions
 
   useEffect(() => {
     saveComparison({ offers, currency, currencyChosen, priceUnit, bundlesChosen })
