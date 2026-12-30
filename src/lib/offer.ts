@@ -1,4 +1,4 @@
-import { createPizza, pizzaArea, type Pizza, type SizeUnit } from './pizza'
+import { createPizza, outline, pizzaArea, type Pizza, type SizeUnit } from './pizza'
 
 // What is priced and compared: one price for one or more pizzas.
 export interface Offer {
@@ -65,6 +65,18 @@ export function sortByRank(offers: Offer[]): Offer[] {
   const ranks = rankOffers(offers)
   const position = (offer: Offer): number => ranks.get(offer.id)?.rank ?? Number.MAX_SAFE_INTEGER
   return [...offers].sort((a, b) => position(a) - position(b))
+}
+
+// The longest side of any pizza in the offers, in inches, or 0 when there are none. The cards draw
+// their pizzas to this one scale, so sizes can be compared by eye.
+export function largestSizeInches(offers: Offer[]): number {
+  const sides = offers.flatMap((offer) =>
+    offer.pizzas.map((pizza) => {
+      const { width, length } = outline(pizza, 'in')
+      return Math.max(width, length)
+    }),
+  )
+  return Math.max(0, ...sides)
 }
 
 export function isBundle(offer: Offer): boolean {
